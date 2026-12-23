@@ -166,7 +166,6 @@ body.showing{overflow:hidden}
 #show .fgs{white-space:nowrap;color:var(--mute)}
 #show .fgs b{color:var(--ink);font-family:"Source Serif 4",Georgia,serif;font-size:1.3em}
 #show i.off.r-front{background:#1a9aa1}#show i.off.r-back{background:#6d76e0}
-#show i.sug{background:transparent!important;border:2px dashed #6d76e0}#show i.sug.r-front{border-color:#1a9aa1}
 #show i.hol{background:repeating-linear-gradient(135deg,var(--rule) 0 3px,transparent 3px 6px)}
 #show i.col{background:repeating-linear-gradient(45deg,#c9a227 0 3px,transparent 3px 6px)}
 #show i.past{opacity:.45}
@@ -582,24 +581,22 @@ ${blocks}
   function folgasSlide(short){
     const F = FOL, d2 = x => `${x.slice(8,10)}/${x.slice(5,7)}`, rng = (a, b) => a===b ? d2(a) : (a.slice(5,7)===b.slice(5,7) ? `${a.slice(8,10)} a ${d2(b)}` : `${d2(a)} a ${d2(b)}`);
     const first = n => String(n||'').split(' ')[0];
-    const sprintSet = new Set(F.sprint.workdays), sug = new Map();
-    for (const g of F.suggestions) for (const dd of F.days) if (dd.date >= g.start && dd.date <= g.end) sug.set(`${g.member}|${dd.date}`, true);
+    const sprintSet = new Set(F.sprint.workdays);
     const weeks = []; for (let i = 0; i < F.days.length; i += 5) weeks.push(F.days.slice(i, i+5));
     const pav = p => p.login ? av(p.login) : `<span class="fini" aria-hidden="true">${esc(first(p.name).slice(0,2).toUpperCase())}</span>`;
     const head = `<div class="fgn"></div>${weeks.map(w => `<div class="fgw${w.some(x => sprintSet.has(x.date))?' cur':''}">${esc(d2(w[0].date))}${w.some(x => sprintSet.has(x.date))?'<small>sprint que vem</small>':''}</div>`).join('')}<div class="fgs">saldo</div>`;
     const rows = F.people.map(p => `<div class="fgn"><span class="devh">${pav(p)}${esc(first(p.name))}</span><small class="r-${esc(p.role)}">${esc(p.role)}</small></div>${weeks.map(w => `<div class="fgd">${w.map(x => {
-        const cls = x.holiday ? 'hol' : x.collective ? 'col' : x.off.includes(p.id) ? `off r-${p.role}` : sug.has(`${p.id}|${x.date}`) ? `sug r-${p.role}` : '';
-        const tip = `${d2(x.date)}${x.holiday?` · feriado: ${x.holiday}`:''}${x.collective?' · folga coletiva':''}${x.off.includes(p.id)?' · de folga':''}${sug.has(`${p.id}|${x.date}`)?' · sugestão de folga':''}`;
+        const cls = x.holiday ? 'hol' : x.collective ? 'col' : x.off.includes(p.id) ? `off r-${p.role}` : '';
+        const tip = `${d2(x.date)}${x.holiday?` · feriado: ${x.holiday}`:''}${x.collective?' · folga coletiva':''}${x.off.includes(p.id)?' · de folga':''}`;
         return `<i class="${cls}${x.date < F.today ? ' past' : ''}" title="${esc(tip)}"></i>`; }).join('')}</div>`).join('')}<div class="fgs"><b>${p.left}</b> ${p.left===1?'dia':'dias'}</div>`).join('');
     const out = F.people.filter(p => p.sprintOff.length);
     const nextTxt = out.length ? out.map(p => `${esc(first(p.name))} de folga ${esc(rng(p.sprintOff[0], p.sprintOff[p.sprintOff.length-1]))}${p.sprintCapacity===0?' (a sprint inteira)':` (${p.sprintCapacity} de ${F.sprint.workdays.length} dias na sprint)`}`).join('<br>') : 'Ninguém de folga.';
     const thin = F.thin.filter(t => t.end >= F.today).slice(0,5).map(t => `<li><b>${esc(rng(t.start, t.end))}</b> ${esc(t.text)}</li>`).join('') || '<li>Nenhum trecho com uma pessoa só por função.</li>';
     const conf = F.conflicts.length ? `<li class="bad"><b>${F.conflicts.length} ${F.conflicts.length===1?'conflito':'conflitos'}</b> de cobertura: ${esc(F.conflicts.slice(0,3).map(c => `${d2(c.date)} ${c.text.toLowerCase()}`).join(', '))}</li>` : '';
-    const sg = F.suggestions.map(g => { const p = F.people.find(x => x.id===g.member); return `<li><b>${esc(first(p?.name))}: ${esc(rng(g.start, g.end))}</b> ${esc(g.why)}</li>`; }).join('') || '<li>Sem sugestão: ninguém com saldo, ou a cobertura não permite.</li>';
     return `<span class="sk">${esc(short)}</span><h2>Folgas</h2><p class="when">Próximas ${weeks.length} semanas · todo dia útil precisa de 1 front e 1 back trabalhando</p>
       <div class="fg" style="--w:${weeks.length}">${head}${rows}</div>
-      <p class="flg"><span><i class="off r-front"></i>folga front</span><span><i class="off r-back"></i>folga back</span><span><i class="sug r-back"></i>sugestão</span><span><i class="hol"></i>feriado</span><span><i class="col"></i>folga coletiva</span></p>
-      <div class="fcols"><section><h3>Na sprint que vem</h3><p>${nextTxt}</p></section><section><h3>Atenção</h3><ul>${conf}${thin}</ul></section><section><h3>Sugestões de folga</h3><ul>${sg}</ul></section></div>`;
+      <p class="flg"><span><i class="off r-front"></i>folga front</span><span><i class="off r-back"></i>folga back</span><span><i class="hol"></i>feriado</span><span><i class="col"></i>folga coletiva</span></p>
+      <div class="fcols"><section><h3>Na sprint que vem</h3><p>${nextTxt}</p></section><section><h3>Atenção</h3><ul>${conf}${thin}</ul></section></div>`;
   }
   const durTxt = ms => { const h = Math.round(ms/36e5); return h < 1 ? 'menos de 1 h' : h < 24 ? `${h} h` : `${Math.floor(h/24)} d${h%24?` ${h%24} h`:''}`; };
   function qaStats(c, nowMs){
