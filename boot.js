@@ -39,7 +39,7 @@
       ? 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.'
       : 'Não consegui ler a proposta. Recarregue a página.');
   }
-  if (!proposal) return gate('Essa sprint não existe. <a href="./">Ver as sprints</a>.');
+  if (!proposal) return gate('Não encontrei essa sprint, ou você ainda não tem acesso a ela. Aceite o convite do GitHub, se chegou, e recarregue. <a href="./">Ver as sprints</a>.');
 
   const file = `sprints/${s}.decision.json`;
   const state = { decisions: {}, meta: {} };
@@ -102,18 +102,22 @@
 
   async function showList(u) {
     let idx;
-    try { idx = (await GH.readJson('sprints/index.json')).data || []; }
+    try { idx = (await GH.readJson('sprints/index.json')).data; }
     catch (e) {
       return gate(e.status === 404 || e.status === 403
         ? 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.'
         : 'Não consegui ler a lista de sprints. Recarregue a página.');
     }
+    const owner = window.SPRINT_CONFIG.dataRepo.split('/')[0];
+    if (!idx) return gate(u.login === owner
+      ? 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning (Install App, Only select repositories) e recarregue.'
+      : 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.');
     const mine = idx.filter((x) => x.login === u.login), rest = idx.filter((x) => x.login !== u.login);
     const li = (x) => `<li><a href="?s=${encodeURIComponent(x.path)}">${esc(x.title)}</a><small>${esc(x.board)} · ${esc(x.sprintLabel)}</small></li>`;
     gate(`Olá, ${esc(u.login)}.`, {
       list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
         ${rest.length ? `<h2>Outras</h2><ul>${rest.map(li).join('')}</ul>` : ''}
-        <p><a href="painel.html">Painel das sprints</a></p>`,
+        ${u.login === owner ? '<p><a href="painel.html">Painel das sprints</a></p>' : ''}`,
     });
   }
 })();

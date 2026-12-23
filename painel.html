@@ -82,8 +82,8 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
   <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
   <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
 </section>
-<script src="config.js?v=202612231020"></script>
-<script src="gh.js?v=202612231020"></script>
+<script src="config.js?v=202612231022"></script>
+<script src="gh.js?v=202612231022"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -93,9 +93,13 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
   const fmt = ms => new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   try { await GH.finishLogin(); } catch {}
   if (!GH.token()) { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
+  let me;
+  try { me = await GH.me(); } catch { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
+  if (me.login !== C.dataRepo.split('/')[0]) { $('msg').innerHTML = 'O painel é só do planejador. <a href="./">Ver as suas sprints</a>.'; return; }
   let idx;
-  try { idx = (await GH.readJson('sprints/index.json')).data || []; }
-  catch { $('msg').textContent = 'Não consegui ler o repositório das sprints.'; return; }
+  try { idx = (await GH.readJson('sprints/index.json')).data; }
+  catch { idx = null; }
+  if (!idx) { $('msg').textContent = 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning.'; return; }
   const P = {};
   await Promise.all(idx.map(async x => { P[x.path] = (await GH.readJson(`sprints/${x.path}.proposal.json`)).data; }));
   const D = {};
