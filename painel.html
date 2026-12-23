@@ -562,7 +562,7 @@ ${blocks}
     if (!w){ $('msg').textContent = 'O navegador bloqueou a janela do PDF. Libere pop-ups para esta página e tente de novo.'; return; }
     w.document.open(); w.document.write(pdfHtml(which)); w.document.close();
   }
-  let DST = null, FOL = null, EQP = null;
+  let DST = null, FOL = null, EQP = null, NOTES = [];
   const ST_SHORT = {'Done':'concluída','Test QA':'em QA','Failed QA':'reprovada no QA','In review':'em review','In progress':'em andamento','Todo':'a fazer','Backlog':'backlog'};
   const rangeOf = (a, b) => a && b ? (a.slice(5,7)===b.slice(5,7) ? `${a.slice(8,10)} a ${dm(b)}` : `${dm(a)} a ${dm(b)}`) : '';
   function autoPoints(cards){
@@ -630,8 +630,11 @@ ${blocks}
       <div class="fcols qac"><section><h3>Reprovadas na sprint</h3><ul>${badL}</ul></section><section><h3>Há mais tempo na fila</h3><ul>${old}</ul></section></div>
       <p class="auto">Tempo na fila: de quando o card entrou em teste de QA até ser aprovado ou reprovado, contando noites e fim de semana.</p>`;
   }
+  const lbl = t => { const k = t.indexOf(':'); return k > 0 && k < 48 ? t.slice(0, k) : (t.length > 64 ? `${t.slice(0, 62)}…` : t); };
+  const sayOf = pts => pts.map(p => ({ label: lbl(p.text), say: p.say || p.text }));
   function buildSlides(){
-    const S = [];
+    const S = [], N = [];
+    const note = (title, lines) => { N[S.length-1] = { title, lines: lines.filter(l => l && l.say) }; };
     const boards = RES.boards;
     const refChip = (cmap, repo) => n => { const c = cmap.get(n); const st = c?.status||''; return `<a class="ref" style="--c:${SC[st]||'var(--rule)'}" href="https://github.com/${esc(repo)}/issues/${esc(n)}" target="_blank" rel="noopener" title="${esc(`${c?.title||''} (${ST_SHORT[st]||''})`)}">#${esc(n)}</a>`; };
     const ptsHtml = (pts, chip) => `<ul class="pts">${pts.map(p => { const r = p.refs||[]; return `<li>${esc(p.text)}${r.slice(0,4).map(chip).join('')}${r.length>4?`<span class="more">+${r.length-4}</span>`:''}</li>`; }).join('')}</ul><p class="rlg"><span style="--c:${SC['Done']}">concluída</span><span style="--c:${SC['Test QA']}">em teste de QA</span><span style="--c:${SC['In review']}">em review</span><span style="--c:${SC['In progress']}">em andamento</span></p>`;
@@ -639,6 +642,8 @@ ${blocks}
       <div class="cov">${boards.map(b => { const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0;
         return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
           <div class="big"><div class="ok"><b>${done}</b><span>concluídas de ${c.total}</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}</div>${bar(by)}</section>`; }).join('')}</div>`);
+    note('Capa', boards.map(b => { const c = b.closing, done = c.byStatus['Done']||0, qa = (c.byStatus['Test QA']||0)+(c.byStatus['Failed QA']||0), short = b.name.replace(/^Planejamento\s+/,'');
+      return { label: short, say: `${short}: ${done} de ${c.total} concluídas na ${itLabel(c.title)}${qa ? `, e ${qa} em teste de QA` : ''}.` }; }));
     for (const b of boards){
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const repo = c.cards[0]?.repo || '', cmap = new Map(c.cards.map(x => [x.n, x])), chip = refChip(cmap, repo);
@@ -647,6 +652,7 @@ ${blocks}
       S.push(`<span class="sk">${esc(short)}</span><h2>O que foi feito</h2><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
         <div class="big"><div class="ok"><b>${done}</b><span>concluídas</span></div><div class="warn"><b>${qa+fqa}</b><span>em teste de QA</span></div><div><b>${open}</b><span>em andamento</span></div><div><b>${c.total}</b><span>no total</span></div></div>${bar(by)}
         ${d?.headline ? `<p class="hl">${esc(d.headline)}</p>` : ''}${d?.points?.length ? ptsHtml(d.points, chip) : ''}`);
+      note(`${short} · O que foi feito`, [{ label: 'Abertura', say: d?.headline || `${done} de ${c.total} concluídas, ${qa+fqa} em teste de QA e ${open} em andamento.` }, ...sayOf(d?.points || [])]);
       for (const [login, v] of Object.entries(c.byDev).sort((a,b) => b[1].total-a[1].total)){
         const dd = d?.devs?.[login];
         const pts = dd?.points?.length ? dd.points : autoPoints(c.cards.filter(x => x.devs.includes(login)));
@@ -655,6 +661,7 @@ ${blocks}
           <div class="dvh">${/^[A-Za-z0-9-]+$/.test(login)?`<img src="https://github.com/${login}.png?size=176" alt="">`:''}<div><h2>${esc(nameOf(login))}</h2><p>${esc(cnt)}</p></div></div>
           ${dd?.headline ? `<p class="hl">${esc(dd.headline)}</p>` : ''}${ptsHtml(pts, chip)}
           ${dd ? '' : '<p class="auto">Agrupado pelo título das issues. Para um texto escrito, peça ao Claude: "escreva os destaques da planning".</p>'}`);
+        note(`${short} · ${nameOf(login)}`, [{ label: 'Abertura', say: dd?.headline ? `${nameOf(login).split(' ')[0]}: ${dd.headline}.` : `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
       }
       const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
       const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
@@ -669,6 +676,7 @@ ${blocks}
           const card = p => { const k = p.text.indexOf(':'), name = k > 0 && k < 48 ? p.text.slice(0, k) : p.text;
             return `<section><h3>${esc(name)}</h3><ul>${p.refs.map(n => { const c = pmap.get(n); return `<li title="${esc(c?.title||'')}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a><span>${esc(d.next?.[n] || c?.title || '')}</span>${(c?.devs||[]).slice(0,2).map(l => av(l)).join('')}</li>`; }).join('')}</ul></section>`; };
           S.push(`${head}<div class="team">${team}</div><div class="thm">${d.nextPoints.map(card).join('')}</div>`);
+          note(`${short} · O que vem`, sayOf(d.nextPoints));
         } else {
         S.push(`${head}
           <div class="nx">${sts.map(({x, st}) => {
@@ -677,11 +685,22 @@ ${blocks}
             const title = n => st.final.find(f => f.n===n)?.title || b.planned?.cards?.find(k => k.n===n)?.title || 'Issue indicada pelo dev';
             return `<section><h3>${av(x.login)}${esc(x.dev)}</h3><p>${st.kind==='wait'?'ainda não salvou · ':''}${fresh.length} ${fresh.length===1?'nova':'novas'}${carry.length?` · ${carry.length} ${carry.length===1?'continua':'continuam'}`:''}</p>
               <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
+        note(`${short} · O que vem`, sts.map(({x, st}) => ({ label: x.dev, say: `${x.dev}: ${st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length} tarefas novas.` })));
         }
       }
-      if ((EQP?.qaBoards || []).includes(b.key)) S.push(qaSlide(b, short));
-      if (FOL?.board === b.key && FOL.days?.length) S.push(folgasSlide(short));
+      if ((EQP?.qaBoards || []).includes(b.key)){
+        S.push(qaSlide(b, short));
+        const q = qaStats(c, Date.parse(RES.generatedAt) || Date.now());
+        note(`${short} · Teste de QA`, [{ label: 'Números', say: `No QA, ${q.ok.length} ${q.ok.length===1?'aprovada':'aprovadas'} e ${q.bad.length} ${q.bad.length===1?'reprovação':'reprovações'} na sprint; ${q.queue.length} na fila agora${q.avg ? `, com tempo médio de ${durTxt(q.avg)} na fila` : ''}.` }]);
+      }
+      if (FOL?.board === b.key && FOL.days?.length){
+        S.push(folgasSlide(short));
+        const out = FOL.people.filter(p => p.sprintOff.length), thin = FOL.thin.filter(t => t.end >= FOL.today);
+        note(`${short} · Folgas`, [{ label: 'Sprint que vem', say: out.length ? `Na sprint que vem, ${out.map(p => `${String(p.name).split(' ')[0]} ${p.sprintCapacity===0?'está de folga a sprint inteira':`trabalha ${p.sprintCapacity} de ${FOL.sprint.workdays.length} dias`}`).join('; ')}.` : 'Ninguém de folga na sprint que vem.' },
+          thin[0] && { label: 'Atenção', say: `Atenção para ${thin.length} ${thin.length===1?'trecho':'trechos'} com uma pessoa só na função, o primeiro: ${thin[0].text}.` }]);
+      }
     }
+    NOTES = N;
     return S;
   }
   const SHARE_KEY = 'sprint-share';
@@ -742,18 +761,51 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     let i = 0;
     const el = document.createElement('div');
     el.id = 'show'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Apresentação da planning');
-    el.innerHTML = `<div class="sl" id="slide" tabindex="-1"></div><div class="snav"><span id="scount"></span><div><button class="btn" type="button" id="sfs">Tela cheia</button><button class="btn" type="button" id="sprev" aria-label="Slide anterior">←</button><button class="btn pri" type="button" id="snext" aria-label="Próximo slide">→</button><button class="btn" type="button" id="sexit">Sair</button></div></div>`;
+    el.innerHTML = `<div class="sl" id="slide" tabindex="-1"></div><div class="snav"><span id="scount"></span><div><button class="btn" type="button" id="snotes">Notas</button><button class="btn" type="button" id="sfs">Tela cheia</button><button class="btn" type="button" id="sprev" aria-label="Slide anterior">←</button><button class="btn pri" type="button" id="snext" aria-label="Próximo slide">→</button><button class="btn" type="button" id="sexit">Sair</button></div></div>`;
     document.body.appendChild(el); document.body.classList.add('showing');
-    const go = k => { i = Math.max(0, Math.min(S.length-1, k)); $('slide').innerHTML = S[i]; $('slide').scrollTop = 0; $('scount').textContent = `${i+1} de ${S.length} · setas do teclado para navegar, Esc para sair`; $('sprev').disabled = i===0; $('snext').disabled = i===S.length-1; };
-    const exit = () => { document.removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); el.remove(); document.body.classList.remove('showing'); };
+    const NT = NOTES, t0 = Date.now();
+    let w = null;
+    const mmss = ms => { const m = Math.floor(ms/60000), ss = Math.floor(ms/1000)%60; return `${m}:${String(ss).padStart(2,'0')}`; };
+    const nb = id => w && !w.closed ? w.document.getElementById(id) : null;
+    const paint = () => {
+      if (!nb('nb')) return;
+      const n = NT[i] || { title: '', lines: [] }, nx = NT[i+1];
+      nb('nc').textContent = `${i+1} de ${S.length}`;
+      nb('nb').innerHTML = `<h1>${esc(n.title)}</h1>${n.lines.length ? `<ol>${n.lines.map(l => `<li><small>${esc(l.label)}</small><p>${esc(l.say)}</p></li>`).join('')}</ol>` : '<p class="none">Sem notas para este slide.</p>'}<p class="nx">${nx ? `Próximo: ${esc(nx.title)}` : 'Último slide'}</p>`;
+      nb('nb').scrollTop = 0; nb('np').disabled = i===0; nb('nn').disabled = i===S.length-1;
+    };
+    const tick = setInterval(() => { const t = nb('nt'); if (t) t.textContent = mmss(Date.now()-t0); }, 1000);
+    const openNotes = () => {
+      if (w && !w.closed) return void w.focus();
+      w = window.open('', 'sprint-notas', 'popup,width=900,height=660');
+      if (!w) { $('scount').textContent = 'O navegador bloqueou a janela de notas: permita pop-ups deste site e clique em Notas de novo.'; return; }
+      w.document.open();
+      w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Notas da planning</title><style>
+        *{box-sizing:border-box}body{margin:0;background:#15171c;color:#eceef2;font:18px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;height:100vh}
+        header{display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid #2c3038;background:#1c1f26}
+        #nc{font-weight:600}#nt{font-variant-numeric:tabular-nums;color:#9aa3b2}header span:last-child{margin-left:auto;display:flex;gap:8px}
+        button{font:inherit;font-weight:600;min-width:52px;min-height:40px;border-radius:8px;border:1px solid #3a3f4a;background:#262a33;color:#eceef2;cursor:pointer}button:disabled{opacity:.4;cursor:default}
+        #nb{flex:1;overflow:auto;padding:22px 28px 30px}h1{margin:0 0 16px;font-size:20px;color:#9aa3b2;font-weight:600}
+        ol{list-style:none;margin:0;padding:0;display:grid;gap:18px}li{border-left:4px solid #e0464e;padding-left:16px}
+        small{display:block;font-size:14px;color:#9aa3b2;margin-bottom:2px}li p{margin:0;font-size:clamp(22px,3.1vw,30px);line-height:1.35}
+        .nx{margin-top:26px;color:#9aa3b2;font-size:15px;border-top:1px solid #2c3038;padding-top:12px}.none{color:#9aa3b2}
+      </style></head><body><header><span id="nc"></span><span id="nt">0:00</span><span><button id="np" aria-label="Slide anterior">←</button><button id="nn" aria-label="Próximo slide">→</button></span></header><main id="nb"></main></body></html>`);
+      w.document.close();
+      nb('np').onclick = () => go(i-1); nb('nn').onclick = () => go(i+1);
+      w.document.addEventListener('keydown', key);
+      paint();
+    };
+    const go = k => { i = Math.max(0, Math.min(S.length-1, k)); $('slide').innerHTML = S[i]; $('slide').scrollTop = 0; $('scount').textContent = `${i+1} de ${S.length} · setas do teclado para navegar, N abre as notas, Esc para sair`; $('sprev').disabled = i===0; $('snext').disabled = i===S.length-1; paint(); };
+    const exit = () => { clearInterval(tick); if (w && !w.closed) w.close(); document.removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); el.remove(); document.body.classList.remove('showing'); };
     const key = e => {
       if (['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(i+1); }
       else if (['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); go(i-1); }
       else if (e.key==='Home') go(0); else if (e.key==='End') go(S.length-1);
+      else if (e.key==='n' || e.key==='N') openNotes();
       else if (e.key==='Escape' && !document.fullscreenElement) exit();
     };
     document.addEventListener('keydown', key);
-    $('sprev').onclick = () => go(i-1); $('snext').onclick = () => go(i+1); $('sexit').onclick = exit;
+    $('sprev').onclick = () => go(i-1); $('snext').onclick = () => go(i+1); $('sexit').onclick = exit; $('snotes').onclick = openNotes;
     $('sfs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.().catch(()=>{});
     go(0); $('slide').focus();
   }
