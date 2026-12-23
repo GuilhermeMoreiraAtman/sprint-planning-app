@@ -93,6 +93,7 @@ details.lst summary{cursor:pointer;font-weight:600;min-height:32px}
 details.lst ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
 details.lst li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px}
 details.lst li small{color:var(--mute)}
+.byd{display:grid;gap:2px}.byd h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}.byd summary .devh{vertical-align:middle}.mutd{color:var(--warn);font-weight:500}
 .rsfoot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:8px;color:var(--mute);font-size:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
@@ -481,7 +482,7 @@ ${blocks}
           <div class="big"><div><b>${plannedTotal}</b><span>tarefas planejadas</span></div><div class="ok"><b>${conf}/${sts.length}</b><span>devs salvaram</span></div>${onBoard?`<div><b>${onBoard}</b><span>já no board</span></div>`:''}</div>
           <table class="dt"><thead><tr><th>Dev</th><th>Tarefas</th><th>Continuam</th><th>Total</th><th>Situação</th></tr></thead><tbody>${sts.map(({x,st}) => `<tr><td><span class="devh">${av(x.login)}${esc(x.dev)}</span></td><td>${st.final.length}</td><td>${st.p.carryLoad||0}</td><td>${st.total}</td><td>${st.kind==='wait'?'não salvou':st.kind==='chg'?'rascunho não salvo':'salva'}</td></tr>`).join('')}</tbody></table>
           <div class="bar"><button class="btn" type="button" data-pdf="${esc(b.project)}">Gerar PDF para a gestão</button></div>
-          ${list('Tarefas planejadas', sts.flatMap(({x,st}) => st.final.map(f => ({n:f.n, title: f.title || 'Issue indicada pelo dev', url:`https://github.com/${P[x.path]?.board?.repo}/issues/${f.n}`, devs:[x.login]}))), false)}
+          <div class="byd"><h4>Tarefas planejadas por dev</h4>${sts.map(({x,st}) => `<details class="lst"><summary><span class="devh">${av(x.login)}${esc(x.dev)}</span> (${st.final.length})${st.kind==='wait'?' <small class="mutd">não salvou</small>':''}</summary>${st.final.length?`<ul>${st.final.map(f => `<li><a href="${esc(`https://github.com/${P[x.path]?.board?.repo}/issues/${f.n}`)}" target="_blank" rel="noopener">#${esc(f.n)}</a><span>${esc(f.title || 'Issue indicada pelo dev')}</span></li>`).join('')}</ul>`:'<p class="empty">Nenhuma tarefa.</p>'}</details>`).join('')}</div>
         </section></div></article>`;
     }).join('') + `<p class="rsfoot">Foto dos boards de ${fmt(Date.parse(RES.generatedAt))}. Para atualizar antes da reunião, peça ao Claude: "rode o tools/resumo.py do sprint-planning". O planejado vem das páginas dos devs e atualiza sozinho. <button class="btn" type="button" data-pdf="all">PDF com os dois boards</button></p>`;
   }
