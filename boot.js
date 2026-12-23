@@ -79,7 +79,7 @@
   const doc = () => ({ sprint: s, dev: proposal.dev, login: proposal.board?.assignee || null, updatedAt: new Date().toISOString(), by: user.login, decisions: state.decisions, meta: state.meta });
   async function flushNow() {
     const ws = waiters; waiters = [];
-    const message = confirmPending ? `${proposal.dev}: confirma a sprint` : `${proposal.dev}: atualiza escolhas`;
+    const message = confirmPending ? `${proposal.dev}: salva a sprint` : `${proposal.dev}: rascunho`;
     confirmPending = false;
     writing = writing.then(async () => {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -92,7 +92,7 @@
     try {
       await writing;
       ws.forEach((w) => w.ok());
-      if (!waiters.length) window.sprintStatus('ok', 'Tudo salvo', 2500);
+      if (!waiters.length) window.sprintStatus('ok', 'Rascunho salvo. Clique em Salvar para valer.', 3000);
     } catch (e) {
       writing = Promise.resolve();
       ws.forEach((w) => w.fail(e));

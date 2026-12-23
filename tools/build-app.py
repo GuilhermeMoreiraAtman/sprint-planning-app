@@ -58,10 +58,6 @@ rep('<button class="theme" id="themeBtn" aria-label="Trocar tema">Tema: automát
     '<button class="theme" id="themeBtn" aria-label="Trocar tema">Tema: automático</button><span class="acct"><a href="./">Sprints</a><span id="who"></span><button type="button" onclick="GH.logout()">Sair</button></span></div>')
 rep('Suas escolhas ainda não estão sendo salvas: abra esta página logado no claude.ai. Se continuar assim, peça ao Guilherme acesso de edição.',
     'Suas escolhas ainda não estão sendo salvas. Recarregue a página; se continuar assim, avise o Guilherme.')
-rep("lastAt = Math.max(lastAt, at); } }", "lastAt = Math.max(lastAt, at); } return true; }")
-rep("acesso de edição.'; }\n  finally { busy[path]=false; }", "acesso de edição.'; return false; }\n  finally { busy[path]=false; }")
-rep("$('dlgYes').addEventListener('click', async () => { meta = {confirmedAt: Date.now()}; await save('meta/confirmation', meta); $('dlg').classList.remove('open'); summary(); });",
-    "$('dlgYes').addEventListener('click', async () => { const b=$('dlgYes'), no=$('dlgNo'), lbl=b.textContent; b.disabled=no.disabled=true; b.classList.add('loading'); b.innerHTML='<span class=\"spin\" aria-hidden=\"true\"></span>Confirmando...'; const prev=meta; meta = {confirmedAt: Date.now()}; const ok = await save('meta/confirmation', meta); b.disabled=no.disabled=false; b.classList.remove('loading'); b.textContent=lbl; if (ok===false){ meta=prev; window.sprintStatus?.('err','Não consegui confirmar. Tente de novo.'); } else { $('dlg').classList.remove('open'); window.sprintStatus?.('ok','Sprint confirmada. O Guilherme já pode ver.', 5000); } summary(); });")
 rep('<script id="plan" type="application/json">__PLAN__</script>', '<script id="plan" type="application/json">null</script>')
 a = s.index('<script>\n{\nconst P = JSON.parse')
 b = s.index('</script>', a)

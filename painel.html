@@ -116,11 +116,11 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
 <header><div class="wrap">
   <div class="top"><span class="tab" id="tab">Sprints</span><span class="acts"><a class="back" href="./"><span aria-hidden="true">←</span> Voltar às sprints</a><span class="who" id="who"></span><button class="back" id="logout" type="button" hidden>Sair</button></span></div>
   <h1>Painel das sprints</h1>
-  <p class="sub conf-only">Escolhas de cada dev, lidas do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
+  <p class="sub conf-only">Versão salva por cada dev, lida do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
   <div class="kpis conf-only" aria-live="polite">
-    <div class="kpi ok"><b id="kConf">0</b><span id="kConfL">confirmadas</span></div>
-    <div class="kpi warn"><b id="kChg">0</b><span>mudaram depois de confirmar</span></div>
-    <div class="kpi"><b id="kWait">0</b><span>ainda não confirmaram</span></div>
+    <div class="kpi ok"><b id="kConf">0</b><span id="kConfL">salvas</span></div>
+    <div class="kpi warn"><b id="kChg">0</b><span>com rascunho não salvo</span></div>
+    <div class="kpi"><b id="kWait">0</b><span>ainda não salvaram</span></div>
     <div class="kpi warn"><b id="kPend">0</b><span>trocas sem substituta</span></div>
     <div class="kpi"><b id="kNew">0</b><span>tarefas novas dos devs</span></div>
     <div class="kpi warn"><b id="kRev">0</b><span>novas sem revisão ou inviáveis</span></div>
@@ -142,14 +142,14 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   <div class="sh"><h2>Comando para o Claude</h2><p id="cmdInfo"></p></div>
   <div class="bar">
     <button class="btn pri" id="copy">Copiar comando</button>
-    <label class="chk"><input type="checkbox" id="onlyConf" checked> Só as sprints confirmadas</label>
+    <label class="chk"><input type="checkbox" id="onlyConf" checked> Só as sprints salvas</label>
     <span class="copied" id="copied" aria-live="polite"></span>
   </div>
   <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
   <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
 </section>
-<script src="config.js?v=202612231105"></script>
-<script src="gh.js?v=202612231105"></script>
+<script src="config.js?v=202612231120"></script>
+<script src="gh.js?v=202612231120"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -191,12 +191,10 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     return viable(r) ? `<span class="rv ok">Revisada: viável${sz}</span>` : `<span class="rv warn">Revisada: ${esc(VLBL[r.verdict]||r.verdict||'sem veredito')}${sz}</span>`;
   }
 
-  function stateOf(x){
-    const p = P[x.path], d = D[x.path];
-    if (!p) return null;
-    const dec = d?.decisions || {}, meta = d?.meta || {};
+  const otherNum = v => String(v?.other||'').replace(/\D/g,'');
+  const keyOf = o => JSON.stringify(Object.keys(o||{}).sort().map(k => { const v = o[k]||{}; return [k, v.choice??null, v.with??null, v.choice==='swap'&&v.with==='other'?otherNum(v):'', String(v.note??'').trim()]; }).filter(e => e[1] || e[4]));
+  function finalOf(p, dec){
     const ch = n => dec[n]?.choice==='swap' ? 'swap' : 'keep';
-    const otherNum = v => String(v?.other||'').replace(/\D/g,'');
     const swapOk = n => { const v = dec[n]||{}; return !!v.with && (v.with!=='other' || !!otherNum(v)); };
     const all = new Map([...p.planned, ...p.reserves].map(t => [t.n, t]));
     const final = [], pending = [];
@@ -210,12 +208,30 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
       final.push({n:w, title: other ? '' : (all.get(w)?.title||''), how:'troca', replaces:t.n, note, outside:other, isNew:true});
     }
     for (const t of p.reserves) if (dec[t.n]?.choice==='add'){ add++; final.push({n:t.n, title:t.title, how:'reserva', note:String(dec[t.n]?.note||'').trim(), isNew:true}); }
-    const ats = Object.values(dec).map(v => +v?.at || 0).concat(+meta.general?.at || 0);
-    const confirmedAt = +meta.confirmation?.confirmedAt || null, lastChangeAt = Math.max(0, ...ats) || null;
-    const kind = !confirmedAt ? 'wait' : (lastChangeAt && lastChangeAt > confirmedAt + 2000 ? 'chg' : 'conf');
-    return {p, final, pending, keep, swap, add, total: keep+swap+add+(p.carryLoad||0), confirmedAt, lastChangeAt, kind, general: String(meta.general?.text||'').trim(), carry: p.carry||[]};
+    return {final, pending, keep, swap, add};
   }
-  const label = st => !st ? ['Sem proposta',''] : st.kind==='wait' ? ['Ainda não confirmou',''] : st.kind==='chg' ? [`Mudou depois de confirmar (${fmt(st.confirmedAt)})`,'warn'] : [`Confirmada em ${fmt(st.confirmedAt)}`,'ok'];
+  function stateOf(x){
+    const p = P[x.path], d = D[x.path];
+    if (!p) return null;
+    const live = d?.decisions || {}, meta = d?.meta || {}, cf = meta.confirmation || {};
+    const confirmedAt = +cf.confirmedAt || null, hasSnap = !!cf.snapshot;
+    const eff = hasSnap ? cf.snapshot : live;
+    const r = finalOf(p, eff);
+    const ats = Object.values(live).map(v => +v?.at || 0).concat(+meta.general?.at || 0);
+    const lastChangeAt = Math.max(0, ...ats) || null;
+    const liveGeneral = String(meta.general?.text||'').trim();
+    const dirty = !confirmedAt ? false : hasSnap ? (keyOf(live) !== keyOf(cf.snapshot) || liveGeneral !== String(cf.general||'').trim()) : !!(lastChangeAt && lastChangeAt > confirmedAt + 2000);
+    const kind = !confirmedAt ? 'wait' : dirty ? 'chg' : 'conf';
+    let removed = [];
+    if (cf.prevSnapshot && cf.prevAt){
+      const before = finalOf(p, cf.prevSnapshot).final, now = new Set(r.final.map(f => f.n)), was = new Set(before.map(f => f.n));
+      for (const f of r.final) if (!was.has(f.n)) f.changed = true;
+      removed = before.filter(f => !now.has(f.n));
+    }
+    return {p, ...r, removed, prevAt: +cf.prevAt || null, total: r.keep+r.swap+r.add+(p.carryLoad||0), confirmedAt, lastChangeAt, kind,
+      general: hasSnap ? String(cf.general||'').trim() : liveGeneral, carry: p.carry||[]};
+  }
+  const label = st => !st ? ['Sem proposta',''] : st.kind==='wait' ? ['Ainda não salvou (rascunho)',''] : st.kind==='chg' ? [`Rascunho não salvo; vale a de ${fmt(st.confirmedAt)}`,'warn'] : [`Salva em ${fmt(st.confirmedAt)}`,'ok'];
   const how = f => f.how==='troca' ? `no lugar da #${f.replaces}${f.outside?' (indicada pelo dev, fora das reservas)':''}` : f.how==='reserva' ? 'reserva incluída' : 'aceita';
 
   function render(){
@@ -229,14 +245,17 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
         const swaps = st ? st.final.filter(f => f.how==='troca').length : 0;
         return `<article class="pc"><div class="card-h"><h3 class="devh">${av(x.login, true)}${esc(x.dev)}</h3><span class="st ${cls}">${esc(lbl)}</span></div>
           ${st ? `<p class="pn">${st.total} tarefas (proposta ${st.p.capacity}) · ${swaps} ${swaps===1?'troca':'trocas'} · ${st.add} ${st.add===1?'reserva':'reservas'}</p>
-          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${f.isNew?'<span class="new">nova</span> ':''}${esc(f.title||RV[x.path]?.[f.n]?.title||'Issue indicada pelo dev')}${f.isNew?` ${rvChip(reviewOf(x.path,f.n))}`:''}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
+          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${f.isNew?'<span class="new">nova</span> ':''}${f.changed?'<span class="rv warn">entrou no último salvamento</span> ':''}${esc(f.title||RV[x.path]?.[f.n]?.title||'Issue indicada pelo dev')}${f.isNew?` ${rvChip(reviewOf(x.path,f.n))}`:''}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
+          ${st.removed.length?`<p class="pp">Saíram no último salvamento: ${st.removed.map(f => `#${esc(f.n)}`).join(', ')}</p>`:''}
+          ${st.prevAt?`<p class="pn" style="font-size:13.5px">Salvamento anterior: ${fmt(st.prevAt)}</p>`:''}
+          ${st.kind==='wait'?'<p class="pn" style="font-size:13.5px">Lista do rascunho: ainda não vale.</p>':''}
           ${st.pending.length?`<p class="pp">Pendente: ${st.pending.map(v => `#${v.n} ${esc(v.problem)}`).join(', ')}</p>`:''}
           ${st.general?`<p class="pg">${esc(st.general)}</p>`:''}` : ''}
           <p class="pa"><a href="./?s=${encodeURIComponent(x.path)}">Abrir a página</a></p></article>`;
       }).join('')}</div></section>`;
     }).join('');
     renderNew();
-    $('kConf').textContent = conf; $('kConfL').textContent = `confirmadas de ${idx.length}`; $('kChg').textContent = chg; $('kWait').textContent = wait; $('kPend').textContent = pend;
+    $('kConf').textContent = conf; $('kConfL').textContent = `salvas de ${idx.length}`; $('kChg').textContent = chg; $('kWait').textContent = wait; $('kPend').textContent = pend;
     $('cmdSec').hidden = false;
     buildCmd();
   }
@@ -281,6 +300,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     L.push('');
     L.push('Regras:');
     L.push(`- A fonte da verdade são os arquivos sprints/<sprint>/<board>/<dev>.decision.json do repositório ${C.dataRepo} (gh api repos/${C.dataRepo}/contents/...). Antes de mexer em qualquer card, releia cada arquivo e confira com esta lista; se divergir, siga o arquivo e me diga o que mudou.`);
+    L.push('- Vale só a versão SALVA pelo dev: meta.confirmation.snapshot (quando existir); decisions fora do snapshot é rascunho e não entra. Sem snapshot (salvamento antigo), use decisions.');
     L.push('- Decisão ausente, choice null ou drop = tarefa aceita. choice swap com with = número (ou other + número) = troca. choice add = reserva incluída.');
     L.push('- Para cada tarefa da sprint: adicionar a issue ao project se ainda não estiver, Iteration indicada, Status Todo e assignee do dev. Não mexer em cards de outras pessoas nem em issues fora desta lista.');
     L.push('- Issue indicada pelo dev fora das reservas: conferir que existe, está aberta e é do repo certo antes de pôr no board.');
@@ -295,19 +315,20 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
       for (const x of items){
         const st = stateOf(x), [lbl] = label(st);
         if (!st) continue;
-        if (only && st.kind==='wait'){ skipped.push(`${x.dev} (${g})`); L.push(''); L.push(`### ${x.dev}: ainda não confirmou, fica de fora deste comando`); continue; }
+        if (only && st.kind==='wait'){ skipped.push(`${x.dev} (${g})`); L.push(''); L.push(`### ${x.dev}: ainda não salvou, fica de fora deste comando`); continue; }
         included++;
         L.push('');
         L.push(`### ${x.dev} (${st.p.board?.assignee||''}) · ${lbl} · arquivo sprints/${x.path}.decision.json`);
         L.push(`${st.total} tarefas (proposta ${st.p.capacity}).`);
         for (const f of st.final){ const r = f.isNew ? reviewOf(x.path, f.n) : null; L.push(`- #${f.n} ${how(f)}${f.title?` · ${f.title}`:''}${f.note?` · comentário: ${f.note}`:''}${r ? ` · NOVA, ${!r.done ? 'sem revisão' : viable(r) ? 'revisada e viável' : 'revisada: ' + (r.verdict||'')}` : ''}`); }
+        for (const f of st.removed) L.push(`- #${f.n} SAIU no último salvamento: se já estiver na iteração, tire da iteração e volte para Backlog.`);
         for (const v of st.pending) L.push(`- PENDENTE: #${v.n} ${v.problem}; não mexa nela e me avise.`);
         if (st.carry.length) L.push(`Continuam da sprint anterior: ${st.carry.map(c => `#${c.n} (${c.status})`).join(', ')}.`);
         if (st.general) L.push(`Comentário geral do dev: ${st.general}`);
       }
     }
     $('cmd').value = L.join('\n');
-    $('cmdInfo').textContent = only ? (skipped.length ? `${included} de ${idx.length} entram; fora: ${skipped.join(', ')}` : `As ${idx.length} sprints entram`) : 'Todas as sprints entram, inclusive as não confirmadas';
+    $('cmdInfo').textContent = only ? (skipped.length ? `${included} de ${idx.length} entram; fora: ${skipped.join(', ')}` : `As ${idx.length} sprints entram`) : 'Todas as sprints entram, inclusive os rascunhos não salvos';
   }
   $('onlyConf').addEventListener('change', buildCmd);
   $('copy').addEventListener('click', async () => {
@@ -355,8 +376,8 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
           ${list('Concluídas', c.cards.filter(x=>x.status==='Done'), false)}
         </section>
         <section class="blk"><div><h3>O que está planejado · ${esc(itLabel(b.planned?.title||''))}</h3><p class="when">${esc(pages[0]?.sprintLabel || (b.planned?`${dm(b.planned.start)} a ${dm(b.planned.end)}`:''))}</p></div>
-          <div class="big"><div><b>${plannedTotal}</b><span>tarefas planejadas</span></div><div class="ok"><b>${conf}/${sts.length}</b><span>devs confirmaram</span></div>${onBoard?`<div><b>${onBoard}</b><span>já no board</span></div>`:''}</div>
-          <table class="dt"><thead><tr><th>Dev</th><th>Tarefas</th><th>Continuam</th><th>Total</th><th>Situação</th></tr></thead><tbody>${sts.map(({x,st}) => `<tr><td><span class="devh">${av(x.login)}${esc(x.dev)}</span></td><td>${st.final.length}</td><td>${st.p.carryLoad||0}</td><td>${st.total}</td><td>${st.kind==='wait'?'aguardando':st.kind==='chg'?'mudou após confirmar':'confirmada'}</td></tr>`).join('')}</tbody></table>
+          <div class="big"><div><b>${plannedTotal}</b><span>tarefas planejadas</span></div><div class="ok"><b>${conf}/${sts.length}</b><span>devs salvaram</span></div>${onBoard?`<div><b>${onBoard}</b><span>já no board</span></div>`:''}</div>
+          <table class="dt"><thead><tr><th>Dev</th><th>Tarefas</th><th>Continuam</th><th>Total</th><th>Situação</th></tr></thead><tbody>${sts.map(({x,st}) => `<tr><td><span class="devh">${av(x.login)}${esc(x.dev)}</span></td><td>${st.final.length}</td><td>${st.p.carryLoad||0}</td><td>${st.total}</td><td>${st.kind==='wait'?'não salvou':st.kind==='chg'?'rascunho não salvo':'salva'}</td></tr>`).join('')}</tbody></table>
           ${list('Tarefas planejadas', sts.flatMap(({x,st}) => st.final.map(f => ({n:f.n, title: f.title || 'Issue indicada pelo dev', url:`https://github.com/${P[x.path]?.board?.repo}/issues/${f.n}`, devs:[x.login]}))), false)}
         </section></div></article>`;
     }).join('') + `<p class="rsfoot">Foto dos boards de ${fmt(Date.parse(RES.generatedAt))}. Para atualizar antes da reunião, peça ao Claude: "rode o tools/resumo.py do sprint-planning". O planejado vem das páginas dos devs e atualiza sozinho.</p>`;

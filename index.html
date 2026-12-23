@@ -134,6 +134,7 @@ aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
 .final li.pend button{all:unset;cursor:pointer;color:var(--warn);text-decoration:underline}
 .box .btn.pri{width:100%;margin-top:14px}
 .done{background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;margin-top:12px;font-weight:500;font-size:14px}
+.done.draft{background:var(--warnbg);color:var(--warn)}
 .carry li{grid-template-columns:58px minmax(0,1fr)}
 .carry .tg{white-space:normal}
 details.cbox>summary{cursor:pointer;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:19px;min-height:32px;list-style-position:inside}
@@ -263,7 +264,7 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
       </div>
       <ul class="final" id="final"></ul>
       <p class="probs" id="probs" hidden></p>
-      <button class="btn pri" id="confirmBtn">Confirmar minha sprint</button>
+      <button class="btn pri" id="confirmBtn">Salvar minha sprint</button>
       <div id="doneBox" class="done" hidden></div>
     </div>
     <details class="box cbox" id="carryBox" open hidden>
@@ -275,7 +276,7 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 
 <div class="mbar"><div class="wrap">
   <span id="mProg"></span>
-  <button class="btn pri" id="mConfirm" disabled>Confirmar</button>
+  <button class="btn pri" id="mConfirm" disabled>Salvar</button>
 </div></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div>
@@ -285,11 +286,11 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 </div></div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
-  <h2 id="dlgT">Confirmar a sprint?</h2>
+  <h2 id="dlgT">Salvar a sprint?</h2>
   <div id="dlgBody"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
     <button class="btn" id="dlgNo">Voltar</button>
-    <button class="btn pri" id="dlgYes">Confirmar</button>
+    <button class="btn pri" id="dlgYes">Salvar</button>
   </div>
 </div></div>
 
@@ -312,6 +313,14 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const all = new Map([...P.planned, ...P.reserves].map(t => [t.n, t]));
 const dec = {};
 let meta = {};
+const snapOf = () => { const o = {}; for (const [n, v] of Object.entries(dec)) { if (!v) continue; const e = {choice:v.choice??null, with:v.with??null, other:String(v.other??''), note:String(v.note??'').trim()}; if (e.choice || e.note) o[n] = e; } return o; };
+const snapKey = o => JSON.stringify(Object.keys(o||{}).sort().map(k => [k, o[k].choice, o[k].with, o[k].choice==='swap'&&o[k].with==='other'?String(o[k].other).replace(/\D/g,''):'', o[k].note]));
+const generalNow = () => String(document.getElementById('general')?.value||'').trim();
+function dirty(){
+  if (!meta.confirmedAt) return Object.keys(snapOf()).length > 0 || !!generalNow();
+  if (meta.snapshot) return snapKey(snapOf()) !== snapKey(meta.snapshot) || generalNow() !== String(meta.general||'').trim();
+  return !!(lastAt && lastAt > meta.confirmedAt + 2000);
+}
 let db = null, me = null, live = false, lastAt = 0, embedApi = null, sumMode = false;
 const drafts = {};
 const openRows = new Set();
@@ -461,16 +470,16 @@ function sprintState(){
   for (const t of P.reserves) if (dec[t.n]?.choice==='add') final.push({n:t.n, title:t.title, how:'reserva', note:noteOf(t.n)});
   for (const t of P.planned) if (ch(t.n)==='keep' && noteOf(t.n)) { const f = final.find(x => x.n===t.n); if (f) f.note = noteOf(t.n); }
   return {kind:'sprint-state', v:1, dev:P.dev, sprintLabel:P.sprintLabel, board:P.board||null, capacity:P.capacity, total:c.total,
-    confirmedAt: meta.confirmedAt||null, lastChangeAt: lastAt||null, live,
+    confirmedAt: meta.confirmedAt||null, lastChangeAt: lastAt||null, dirty: dirty(), live,
     pending: problems().map(([t,pr]) => ({n:t.n, problem:pr})), final,
     carry: P.carry.map(x => ({n:x.n, title:x.title, status:x.status})), general: String($('general').value||'').slice(0,2000)};
 }
 const fmtAt = ms => new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 function sumStatus(st){
   if (!st.live) return ['Conectando', ''];
-  if (!st.confirmedAt) return ['Ainda não confirmou', ''];
-  if (st.lastChangeAt && st.lastChangeAt > st.confirmedAt + 2000) return [`Mudou depois de confirmar (${fmtAt(st.confirmedAt)})`, 'warn'];
-  return [`Confirmada em ${fmtAt(st.confirmedAt)}`, 'ok'];
+  if (!st.confirmedAt) return ['Ainda não salvou', ''];
+  if (st.dirty) return [`Mudanças não salvas (vale a de ${fmtAt(st.confirmedAt)})`, 'warn'];
+  return [`Salva em ${fmtAt(st.confirmedAt)}`, 'ok'];
 }
 let emitT = null;
 function pushState(){
@@ -497,13 +506,18 @@ function summary(){
   $('final').innerHTML = finalList();
   const pr = problems();
   $('probs').hidden = !pr.length;
-  $('probs').textContent = pr.length===1 ? `Antes de confirmar: ${pr[0][1]} na #${pr[0][0].n}.` : `Antes de confirmar, resolva ${pr.length} pendências na lista acima.`;
-  $('confirmBtn').textContent = meta.confirmedAt ? 'Reconfirmar com as mudanças' : 'Confirmar minha sprint';
-  $('mConfirm').textContent = meta.confirmedAt ? 'Reconfirmar' : 'Confirmar';
+  $('probs').textContent = pr.length===1 ? `Antes de salvar: ${pr[0][1]} na #${pr[0][0].n}.` : `Antes de salvar, resolva ${pr.length} pendências na lista acima.`;
+  const dt = dirty(), saved = !!meta.confirmedAt;
+  $('confirmBtn').textContent = !saved ? 'Salvar minha sprint' : dt ? 'Salvar as mudanças' : 'Sprint salva';
+  $('confirmBtn').disabled = saved && !dt;
+  $('mConfirm').textContent = !saved ? 'Salvar' : dt ? 'Salvar mudanças' : 'Salva';
   $('mProg').textContent = `${c.total} tarefas${pr.length?` · ${pr.length} pendente${pr.length>1?'s':''}`:''}`;
   const box = $('doneBox');
-  if (meta.confirmedAt){ box.hidden=false; box.textContent = `Confirmada em ${new Date(meta.confirmedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}. Se mudar algo, confirme de novo.`; }
-  else box.hidden = true;
+  box.hidden = false;
+  box.classList.toggle('draft', dt);
+  box.textContent = !saved ? 'Suas escolhas ficam em rascunho até você clicar em Salvar. O Guilherme só vê o que for salvo.'
+    : dt ? `Você tem mudanças não salvas. O Guilherme ainda vê a versão salva em ${fmtAt(meta.confirmedAt)}. Clique em Salvar as mudanças.`
+    : `Salva em ${fmtAt(meta.confirmedAt)}. É esta versão que o Guilherme vê. Se mudar algo, salve de novo.`;
   pushState();
 }
 function renderCarry(){
@@ -549,7 +563,7 @@ document.addEventListener('input', e => {
   const t = e.target, n = +t.dataset.n;
   if (t.dataset.act==='note'){ drafts[n]=t.value; summary(); clearTimeout(timers[n]); timers[n]=setTimeout(()=>{ setDec(n,{note:t.value}); delete drafts[n]; },700); }
   if (t.dataset.act==='other'){ const v = t.value.replace(/\D/g,''), lk = $('olk'+n); if (lk){ if (v && P.board?.repo){ lk.href = `https://github.com/${P.board.repo}/issues/${v}`; lk.textContent = `Ver #${v} no GitHub`; lk.hidden = false; } else { lk.removeAttribute('href'); lk.hidden = true; } } clearTimeout(timers['o'+n]); timers['o'+n]=setTimeout(()=>{ setDec(n,{other:t.value.replace(/\D/g,'')}); summary(); const s=$('st'+n); if(s){ s.textContent=stateText(all.get(n)); s.classList.toggle('warnt', !!problem(all.get(n))); } },500); }
-  if (t.id==='general'){ clearTimeout(timers.g); $('generalState').textContent='Salvando...'; timers.g=setTimeout(async()=>{ await save('meta/general',{text:t.value}); $('generalState').textContent = db?'Salvo':''; },800); }
+  if (t.id==='general'){ clearTimeout(timers.g); $('generalState').textContent='Salvando...'; timers.g=setTimeout(async()=>{ await save('meta/general',{text:t.value}); $('generalState').textContent = db?'Rascunho salvo':''; summary(); },800); }
 });
 const shelf = $('reserves');
 const step = dir => shelf.scrollBy({left: dir*(shelf.firstElementChild?.getBoundingClientRect().width+14 || 300), behavior:'smooth'});
@@ -567,13 +581,24 @@ function askConfirm(){
   for (const t of P.planned){ const d=dec[t.n]||{}, k=ch(t.n); if (k==='keep') kept.push(`#${t.n}`); else lines.push(`Troco a #${t.n} pela #${d.with==='other'?otherNum(d):d.with}${noteOf(t.n)?': '+noteOf(t.n):''}`); }
   for (const t of P.reserves) if (dec[t.n]?.choice==='add') lines.push(`Incluo a reserva #${t.n}`);
   if (kept.length) lines.unshift(`Aceito ${kept.length===1?'a':'as'} ${kept.join(', ')}`);
-  $('dlgBody').innerHTML = `<p>${c.total} tarefas na sprint (proposta ${P.capacity}).</p><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="capl">O Guilherme lê esta confirmação e coloca as tarefas no board.</p>`;
+  $('dlgBody').innerHTML = `<p>${c.total} tarefas na sprint (proposta ${P.capacity}).</p><ul>${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="capl">O Guilherme vê esta versão e coloca as tarefas no board.</p>`;
   $('dlg').classList.add('open'); $('dlgYes').focus();
 }
 $('confirmBtn').addEventListener('click', askConfirm);
 $('mConfirm').addEventListener('click', askConfirm);
 $('dlgNo').addEventListener('click', () => $('dlg').classList.remove('open'));
-$('dlgYes').addEventListener('click', async () => { const b=$('dlgYes'), no=$('dlgNo'), lbl=b.textContent; b.disabled=no.disabled=true; b.classList.add('loading'); b.innerHTML='<span class="spin" aria-hidden="true"></span>Confirmando...'; const prev=meta; meta = {confirmedAt: Date.now()}; const ok = await save('meta/confirmation', meta); b.disabled=no.disabled=false; b.classList.remove('loading'); b.textContent=lbl; if (ok===false){ meta=prev; window.sprintStatus?.('err','Não consegui confirmar. Tente de novo.'); } else { $('dlg').classList.remove('open'); window.sprintStatus?.('ok','Sprint confirmada. O Guilherme já pode ver.', 5000); } summary(); });
+$('dlgYes').addEventListener('click', async () => {
+  const b = $('dlgYes'), no = $('dlgNo'), lbl = b.textContent;
+  b.disabled = no.disabled = true; b.classList.add('loading'); b.innerHTML = '<span class="spin" aria-hidden="true"></span>Salvando...';
+  const prev = meta;
+  meta = {confirmedAt: Date.now(), snapshot: snapOf(), general: generalNow(), prevSnapshot: prev.snapshot || null, prevAt: prev.confirmedAt || null};
+  const ok = await save('meta/confirmation', meta);
+  b.disabled = no.disabled = false; b.classList.remove('loading'); b.textContent = lbl;
+  if (ok === false) { meta = prev; window.sprintStatus?.('err', 'Não consegui salvar. Tente de novo.'); }
+  else { $('dlg').classList.remove('open'); window.sprintStatus?.('ok', 'Sprint salva. O Guilherme já pode ver.', 5000); }
+  summary();
+});
+window.addEventListener('beforeunload', e => { if (meta.confirmedAt ? dirty() : Object.keys(snapOf()).length > 0) { e.preventDefault(); e.returnValue = ''; } });
 
 renderCarry(); render();
 window.claude?.hot?.snapshot?.(() => ({drafts, general: $('general').value, open:[...openRows]}));
@@ -607,9 +632,9 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(wi
 })();
 }
 </script>
-<script src="config.js?v=202612231105"></script>
-<script src="gh.js?v=202612231105"></script>
-<script src="boot.js?v=202612231105"></script>
+<script src="config.js?v=202612231120"></script>
+<script src="gh.js?v=202612231120"></script>
+<script src="boot.js?v=202612231120"></script>
 
 </body>
 </html>
