@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel das sprints</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>(()=>{const k='fresh:'+location.pathname;if(sessionStorage.getItem(k))return;fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(r=>{const srv=Date.parse(r.headers.get('last-modified')||''),mine=Date.parse(document.lastModified);if(srv&&mine&&srv>mine+1000){sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',String(srv/1000|0));location.replace(u);}}).catch(()=>{});})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
 <style>
