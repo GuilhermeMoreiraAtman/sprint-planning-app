@@ -129,7 +129,7 @@
   const main = document.createElement('script');
   main.textContent = $('main').textContent;
   document.body.appendChild(main);
-  $('who').textContent = user.login;
+  $('who').innerHTML = `<img class="av" src="https://github.com/${encodeURIComponent(user.login)}.png?size=48" alt="" width="24" height="24">${esc(user.login)}`;
   root.classList.remove('booting');
 
   async function showList(u) {
@@ -146,7 +146,7 @@
       : 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.');
     const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
     const li = (x) => `<li><a href="?s=${encodeURIComponent(x.path)}">${esc(x.title)}</a><small>${esc(x.board)} · ${esc(x.sprintLabel)}</small></li>`;
-    gate(`Olá, ${esc(u.login)}.`, {
+    gate(`<img class="av lg" src="https://github.com/${encodeURIComponent(u.login)}.png?size=72" alt="" width="36" height="36">Olá, ${esc(u.login)}.`, {
       list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
         ${rest.length ? `<h2>Outras</h2><ul>${rest.map(li).join('')}</ul>` : ''}
         ${u.login === owner ? '<p><a href="painel.html">Painel das sprints</a></p>' : ''}

@@ -60,6 +60,40 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
 .pg{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:break-word}
 .pa{margin:6px 0 0;font-size:14px}
 #cmdSec{padding-bottom:56px}
+.av{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:8px;background:var(--panel);object-fit:cover;flex:none}
+.av.lg{width:36px;height:36px}
+.devh{display:inline-flex;align-items:center}
+.tabs{display:flex;gap:6px;margin-top:20px;border-bottom:1px solid var(--rule)}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+body.rs .conf-only{display:none!important}
+body:not(.rs) #resumo{display:none}
+#resumo{padding-block:28px 64px}
+.rsb+.rsb{margin-top:48px;padding-top:32px;border-top:1px solid var(--rule)}
+.rsb>h2{font-size:30px}
+.rsb>.pn{margin-top:4px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px;margin-top:20px;align-items:start}
+.blk{border:1px solid var(--rule);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.blk h3{font-size:21px}
+.blk .when{color:var(--mute);font-size:14px;margin:2px 0 0}
+.big{display:flex;flex-wrap:wrap;gap:10px 26px}
+.big div b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:40px;line-height:1}
+.big div span{font-size:13.5px;color:var(--mute)}
+.big .ok b{color:var(--ok)}.big .warn b{color:var(--warn)}
+.stack{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--panel)}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.dt{width:100%;border-collapse:collapse;font-size:14.5px}
+.dt th{text-align:right;font-weight:600;color:var(--mute);font-size:12.5px;padding:4px 8px;border-bottom:1px solid var(--rule)}
+.dt th:first-child,.dt td:first-child{text-align:left}
+.dt td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.dt tr:last-child td{border-bottom:0}
+details.lst summary{cursor:pointer;font-weight:600;min-height:32px}
+details.lst ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
+details.lst li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px}
+details.lst li small{color:var(--mute)}
+.rsfoot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:8px;color:var(--mute);font-size:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
 .back:hover{border-color:var(--ink)}
@@ -82,8 +116,8 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
 <header><div class="wrap">
   <div class="top"><span class="tab" id="tab">Sprints</span><span class="acts"><a class="back" href="./"><span aria-hidden="true">←</span> Voltar às sprints</a><span class="who" id="who"></span><button class="back" id="logout" type="button" hidden>Sair</button></span></div>
   <h1>Painel das sprints</h1>
-  <p class="sub">Escolhas de cada dev, lidas do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
-  <div class="kpis" aria-live="polite">
+  <p class="sub conf-only">Escolhas de cada dev, lidas do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
+  <div class="kpis conf-only" aria-live="polite">
     <div class="kpi ok"><b id="kConf">0</b><span id="kConfL">confirmadas</span></div>
     <div class="kpi warn"><b id="kChg">0</b><span>mudaram depois de confirmar</span></div>
     <div class="kpi"><b id="kWait">0</b><span>ainda não confirmaram</span></div>
@@ -91,9 +125,10 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     <div class="kpi"><b id="kNew">0</b><span>tarefas novas dos devs</span></div>
     <div class="kpi warn"><b id="kRev">0</b><span>novas sem revisão ou inviáveis</span></div>
   </div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabConf" aria-selected="true">Confirmações</button><button role="tab" id="tabRes" aria-selected="false">Resumo da planning</button></div>
   <p class="sub" id="msg" aria-live="polite"><span class="spin" aria-hidden="true"></span>Carregando as sprints...</p>
 </div></header>
-<section class="wrap" id="newSec" style="padding-top:28px" hidden>
+<section class="wrap conf-only" id="newSec" style="padding-top:28px" hidden>
   <div class="sh"><h2>Tarefas novas</h2><p>Reservas incluídas e issues que entraram por troca. Só aparecem aqui, para você.</p></div>
   <div id="newList"></div>
   <div class="bar" id="revBar" style="margin-top:14px" hidden>
@@ -101,8 +136,9 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     <span class="copied" id="copiedRev" aria-live="polite"></span>
   </div>
 </section>
-<main class="wrap" id="main"></main>
-<section class="wrap cmd" id="cmdSec" hidden>
+<main class="wrap conf-only" id="main"></main>
+<section class="wrap" id="resumo" aria-live="polite"></section>
+<section class="wrap cmd conf-only" id="cmdSec" hidden>
   <div class="sh"><h2>Comando para o Claude</h2><p id="cmdInfo"></p></div>
   <div class="bar">
     <button class="btn pri" id="copy">Copiar comando</button>
@@ -112,14 +148,15 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
   <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
 </section>
-<script src="config.js?v=202612231054"></script>
-<script src="gh.js?v=202612231054"></script>
+<script src="config.js?v=202612231102"></script>
+<script src="gh.js?v=202612231102"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const C = window.SPRINT_CONFIG;
   const POLL_MS = 30000;
+  const av = (login, big) => login && /^[A-Za-z0-9-]+$/.test(login) ? `<img class="av${big?' lg':''}" src="https://github.com/${login}.png?size=${big?72:48}" alt="" loading="lazy" width="${big?36:24}" height="${big?36:24}">` : '';
   const SPIN = '<span class="spin" aria-hidden="true"></span>';
   const loginBtn = () => { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = () => { const b=$('lg'); b.disabled=true; b.classList.add('loading'); b.innerHTML = SPIN + 'Abrindo o GitHub...'; GH.login(); }; };
   const fmt = ms => new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
@@ -128,7 +165,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   if (!GH.token()) return loginBtn();
   let me;
   try { me = await GH.me(); } catch { return loginBtn(); }
-  $('who').textContent = me.login; $('logout').hidden = false; $('logout').onclick = () => { const b=$('logout'); b.disabled=true; b.innerHTML = SPIN + 'Saindo...'; GH.logout(); };
+  $('who').innerHTML = av(me.login) + esc(me.login); $('logout').hidden = false; $('logout').onclick = () => { const b=$('logout'); b.disabled=true; b.innerHTML = SPIN + 'Saindo...'; GH.logout(); };
   if (me.login !== C.dataRepo.split('/')[0]) { $('msg').innerHTML = 'O painel é só do planejador. <a href="./">Ver as suas sprints</a>.'; return; }
   let idx;
   try { idx = (await GH.readJson('sprints/index.json')).data; }
@@ -190,7 +227,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
         const st = stateOf(x), [lbl, cls] = label(st);
         if (st){ if (st.kind==='conf') conf++; else if (st.kind==='chg') chg++; else wait++; pend += st.pending.length; }
         const swaps = st ? st.final.filter(f => f.how==='troca').length : 0;
-        return `<article class="pc"><div class="card-h"><h3>${esc(x.dev)}</h3><span class="st ${cls}">${esc(lbl)}</span></div>
+        return `<article class="pc"><div class="card-h"><h3 class="devh">${av(x.login, true)}${esc(x.dev)}</h3><span class="st ${cls}">${esc(lbl)}</span></div>
           ${st ? `<p class="pn">${st.total} tarefas (proposta ${st.p.capacity}) · ${swaps} ${swaps===1?'troca':'trocas'} · ${st.add} ${st.add===1?'reserva':'reservas'}</p>
           <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${f.isNew?'<span class="new">nova</span> ':''}${esc(f.title||RV[x.path]?.[f.n]?.title||'Issue indicada pelo dev')}${f.isNew?` ${rvChip(reviewOf(x.path,f.n))}`:''}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
           ${st.pending.length?`<p class="pp">Pendente: ${st.pending.map(v => `#${v.n} ${esc(v.problem)}`).join(', ')}</p>`:''}
@@ -215,7 +252,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     $('newSec').hidden = false;
     $('newList').innerHTML = !all.length ? '<p class="empty">Nenhum dev incluiu tarefa nova até agora.</p>' :
       `<div class="ntw"><table class="nt"><thead><tr><th>Dev</th><th>Tarefa</th><th>Como entrou</th><th>Revisão do Claude</th></tr></thead><tbody>${all.map(({x,f,r}) => `<tr>
-        <td>${esc(x.dev)}<small>${esc(x.board)}</small></td>
+        <td><span class="devh">${av(x.login)}${esc(x.dev)}</span><small>${esc(x.board)}</small></td>
         <td><a href="https://github.com/${esc(P[x.path]?.board?.repo||'')}/issues/${esc(f.n)}" target="_blank" rel="noopener"><b>#${esc(f.n)}</b></a> ${esc(f.title||r.title||'')}${f.note?`<small>Motivo do dev: ${esc(f.note)}</small>`:''}</td>
         <td>${esc(how(f))}</td>
         <td>${rvChip(r)}${r.done&&r.summary?`<small>${esc(r.summary)}</small>`:''}${r.done&&!viable(r)&&r.blocker?`<small>Motivo: ${esc(r.blocker)}</small>`:''}${r.done&&r.reviewedAt?`<small>Revisada em ${fmt(r.reviewedAt)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`;
@@ -281,16 +318,63 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     setTimeout(() => { $('copied').textContent = ''; }, 4000);
   });
 
+  let RES = null;
+  const SC = {'Done':'var(--ok)','Test QA':'#c9a227','Failed QA':'var(--red)','In review':'#7c6fd1','In progress':'var(--slate)','Todo':'var(--mute)','Backlog':'var(--rule)','Sem status':'var(--rule)'};
+  const SL = {'Done':'Concluídas','Test QA':'Em teste de QA','Failed QA':'Falharam no QA','In review':'Em review','In progress':'Em andamento','Todo':'A fazer','Backlog':'Backlog','Sem status':'Sem status'};
+  const ORDER = ['Done','Test QA','Failed QA','In review','In progress','Todo','Backlog','Sem status'];
+  const dm = d => d ? d.slice(8,10)+'/'+d.slice(5,7) : '';
+  const itLabel = t => /^Iteration (\d+)$/.test(t||'') ? `${t} / Sprint ${t.split(' ')[1]}` : (t||'');
+  const nameOf = login => idx.find(x => x.login===login)?.dev || login;
+  function tab(res){
+    document.body.classList.toggle('rs', res);
+    $('tabConf').setAttribute('aria-selected', String(!res)); $('tabRes').setAttribute('aria-selected', String(res));
+    history.replaceState(null, '', res ? '#resumo' : location.pathname);
+    if (res) renderResumo();
+  }
+  $('tabConf').onclick = () => tab(false); $('tabRes').onclick = () => tab(true);
+  function bar(by){ const t = Object.values(by).reduce((a,b)=>a+b,0)||1; return `<div class="stack" role="img" aria-label="${esc(ORDER.filter(k=>by[k]).map(k=>`${SL[k]} ${by[k]}`).join(', '))}">${ORDER.filter(k=>by[k]).map(k=>`<i style="width:${by[k]/t*100}%;background:${SC[k]}"></i>`).join('')}</div><div class="legend">${ORDER.filter(k=>by[k]).map(k=>`<span style="--c:${SC[k]}">${SL[k]} ${by[k]}</span>`).join('')}</div>`; }
+  function list(title, cards, open){ if (!cards.length) return ''; return `<details class="lst"${open?' open':''}><summary>${esc(title)} (${cards.length})</summary><ul>${cards.map(c=>`<li><a href="${esc(c.url)}" target="_blank" rel="noopener">#${esc(c.n)}</a><span>${esc(c.title)} <small>${esc(c.devs.map(nameOf).join(', ')||'sem responsável')}</small></span></li>`).join('')}</ul></details>`; }
+  function renderResumo(){
+    if (!RES){ $('resumo').innerHTML = '<p class="empty">Ainda não há foto dos boards. Peça ao Claude: "rode o tools/resumo.py do sprint-planning".</p>'; return; }
+    $('resumo').innerHTML = RES.boards.map(b => {
+      const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
+      const pct = c.total ? Math.round(done/c.total*100) : 0;
+      const devs = Object.entries(c.byDev).sort((a,b)=>b[1].total-a[1].total);
+      const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
+      const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
+      const conf = sts.filter(o => o.st.kind!=='wait').length;
+      const plannedTotal = sts.reduce((a,o)=>a+o.st.total,0);
+      const onBoard = b.planned?.total||0;
+      return `<article class="rsb"><h2>${esc(b.name)}</h2><p class="pn">Project #${esc(b.project)}</p><div class="cols">
+        <section class="blk"><div><h3>O que foi feito · ${esc(itLabel(c.title))}</h3><p class="when">${dm(c.start)} a ${dm(c.end)}</p></div>
+          <div class="big"><div><b>${c.total}</b><span>tarefas na sprint</span></div><div class="ok"><b>${done}</b><span>concluídas (${pct}%)</span></div><div class="warn"><b>${qa}</b><span>em teste de QA</span></div>${fqa?`<div class="warn"><b>${fqa}</b><span>falharam no QA</span></div>`:''}<div><b>${open}</b><span>ainda em andamento</span></div></div>
+          ${bar(by)}
+          <table class="dt"><thead><tr><th>Dev</th><th>Tarefas</th><th>Concluídas</th><th>Em QA</th><th>Em andamento</th></tr></thead><tbody>${devs.map(([d,v]) => `<tr><td><span class="devh">${av(d)}${esc(nameOf(d))}</span></td><td>${v.total}</td><td>${v['Done']||0}</td><td>${(v['Test QA']||0)+(v['Failed QA']||0)}</td><td>${v.total-(v['Done']||0)-(v['Test QA']||0)-(v['Failed QA']||0)}</td></tr>`).join('')}</tbody></table>
+          ${list('Em teste de QA', c.cards.filter(x=>x.status==='Test QA'||x.status==='Failed QA'), true)}
+          ${list('Ainda em andamento', c.cards.filter(x=>!['Done','Test QA','Failed QA'].includes(x.status)), false)}
+          ${list('Concluídas', c.cards.filter(x=>x.status==='Done'), false)}
+        </section>
+        <section class="blk"><div><h3>O que está planejado · ${esc(itLabel(b.planned?.title||''))}</h3><p class="when">${esc(pages[0]?.sprintLabel || (b.planned?`${dm(b.planned.start)} a ${dm(b.planned.end)}`:''))}</p></div>
+          <div class="big"><div><b>${plannedTotal}</b><span>tarefas planejadas</span></div><div class="ok"><b>${conf}/${sts.length}</b><span>devs confirmaram</span></div>${onBoard?`<div><b>${onBoard}</b><span>já no board</span></div>`:''}</div>
+          <table class="dt"><thead><tr><th>Dev</th><th>Tarefas</th><th>Continuam</th><th>Total</th><th>Situação</th></tr></thead><tbody>${sts.map(({x,st}) => `<tr><td><span class="devh">${av(x.login)}${esc(x.dev)}</span></td><td>${st.final.length}</td><td>${st.p.carryLoad||0}</td><td>${st.total}</td><td>${st.kind==='wait'?'aguardando':st.kind==='chg'?'mudou após confirmar':'confirmada'}</td></tr>`).join('')}</tbody></table>
+          ${list('Tarefas planejadas', sts.flatMap(({x,st}) => st.final.map(f => ({n:f.n, title: f.title || 'Issue indicada pelo dev', url:`https://github.com/${P[x.path]?.board?.repo}/issues/${f.n}`, devs:[x.login]}))), false)}
+        </section></div></article>`;
+    }).join('') + `<p class="rsfoot">Foto dos boards de ${fmt(Date.parse(RES.generatedAt))}. Para atualizar antes da reunião, peça ao Claude: "rode o tools/resumo.py do sprint-planning". O planejado vem das páginas dos devs e atualiza sozinho.</p>`;
+  }
+
   async function refresh(){
     $('msg').innerHTML = SPIN + 'Atualizando...';
     await Promise.all(idx.map(async x => {
       try { D[x.path] = (await GH.readJson(`sprints/${x.path}.decision.json`)).data; } catch {}
       try { RV[x.path] = (await GH.readJson(`sprints/${x.path}.review.json`)).data?.reviews || {}; } catch {}
     }));
+    try { RES = (await GH.readJson('sprints/resumo.json')).data; } catch {}
     render();
+    if (document.body.classList.contains('rs')) renderResumo();
     $('msg').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
   }
   await refresh();
+  if (location.hash === '#resumo') tab(true);
   setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
 })();
 </script>

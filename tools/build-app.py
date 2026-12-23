@@ -40,6 +40,9 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .savest.err{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn)}
 .savest.fade{opacity:0}
 .savest[hidden]{display:none}
+.av{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:8px;background:var(--panel);object-fit:cover}
+.av.lg{width:36px;height:36px}
+#who{display:inline-flex;align-items:center}
 .gate-out{margin-top:8px;border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px;font:inherit}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}""")
 rep('<body>\n', """<body>
