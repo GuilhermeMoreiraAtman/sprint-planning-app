@@ -18,7 +18,7 @@ def rep(a, b):
 
 
 rep('<html lang="pt-BR">', '<html lang="pt-BR" class="booting">')
-rep('<title>__TITLE__</title>', '<title>Sprint</title>')
+rep('<title>__TITLE__</title>', '<title>Sprint</title>\n<link rel="icon" href="favicon.svg" type="image/svg+xml">')
 rep('@media(prefers-reduced-motion:reduce){', """html.booting body>*:not(#gate){display:none!important}
 html.home body>*:not(#home):not(.savest){display:none!important}
 #home{display:none}
