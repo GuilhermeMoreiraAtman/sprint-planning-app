@@ -145,28 +145,66 @@
       ? 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning (Install App, Only select repositories) e recarregue.'
       : 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.');
     const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
-    const li = (x) => `<li><a href="?s=${encodeURIComponent(x.path)}">${esc(x.title)}</a><small>${esc(x.board)} · ${esc(x.sprintLabel)}</small></li>`;
-    let now = null;
-    try { now = (await GH.readJson('sprints/andamento.json')).data; } catch {}
-    const ST = ['Failed QA', 'In progress', 'In review', 'Todo', 'Backlog', 'Test QA', 'Done'];
-    const SL = { 'Done': 'Concluída', 'Test QA': 'Em teste de QA', 'Failed QA': 'Reprovada no QA', 'In review': 'Em review', 'In progress': 'Em andamento', 'Todo': 'A fazer', 'Backlog': 'Backlog' };
+    const [now, decs] = await Promise.all([
+      GH.readJson('sprints/andamento.json').then((r) => r.data).catch(() => null),
+      Promise.all([...mine, ...rest].map((x) => GH.readJson(`sprints/${x.path}.decision.json`).then((r) => [x.path, r.data]).catch(() => [x.path, null]))).then(Object.fromEntries),
+    ]);
+    renderHome(u, mine, rest, now, decs);
+  }
+
+  function renderHome(u, mine, rest, now, decs) {
+    const fmtAt = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const name = mine[0]?.dev || u.name || u.login;
     const itLabel = (t) => (/^Iteration (\d+)$/.test(t || '') ? `${t} / Sprint ${t.split(' ')[1]}` : t || '');
-    const boards = (now?.boards || []).map((b) => ({ b, cards: (b.closing?.cards || []).filter((c) => c.devs.includes(u.login)).sort((x, y) => ST.indexOf(x.status) - ST.indexOf(y.status)) })).filter((x) => x.cards.length);
-    const nowHtml = !boards.length ? '' : `<h2>Em andamento agora</h2>${boards.map(({ b, cards }) => {
-      const cnt = ST.map((k) => [k, cards.filter((c) => c.status === k).length]).filter(([, v]) => v);
-      return `<div class="nowb"><p class="nowh"><b>${esc(b.name)}</b> · ${esc(itLabel(b.closing.title))}</p>
-        <p class="nowc">${cnt.map(([k, v]) => `<span class="stt st-${k.replace(/\s/g, '')}">${esc(SL[k] || k)} ${v}</span>`).join('')}</p>
-        ${(() => { const card = (c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">#${esc(c.n)}</a><span>${esc(c.title)}<small class="stt st-${c.status.replace(/\s/g, '')}">${esc(SL[c.status] || c.status)}</small></span></li>`;
-          const open = cards.filter((c) => c.status !== 'Done'), done = cards.filter((c) => c.status === 'Done');
-          return `${open.length ? `<ul class="nowl">${open.map(card).join('')}</ul>` : '<p>Nada pendente nesta sprint.</p>'}${done.length ? `<details class="nowd"><summary>Concluídas (${done.length})</summary><ul class="nowl">${done.map(card).join('')}</ul></details>` : ''}`; })()}</div>`;
-    }).join('')}<p class="nowu">Foto do board de ${new Date(now.generatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}; atualiza nos dias úteis às 8 h, 11 h, 14 h e 17 h.</p>`;
-    gate(`<img class="av lg" src="https://github.com/${encodeURIComponent(u.login)}.png?size=72" alt="" width="36" height="36">Olá, ${esc(u.login)}.`, {
-      list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
-        ${nowHtml}
-        ${rest.length ? `<h2>Outras</h2><ul>${rest.map(li).join('')}</ul>` : ''}
-        ${u.login === owner ? '<p><a href="painel.html">Painel das sprints</a></p>' : ''}
-        <button type="button" class="gate-out" id="gateOut">Sair (${esc(u.login)})</button>`,
-    });
-    $('gateOut').onclick = () => GH.logout();
+    const stateOf = (x) => {
+      const d = decs[x.path], cf = d?.meta?.confirmation;
+      if (cf?.confirmedAt) return ['ok', `Salva em ${fmtAt(+cf.confirmedAt)}`];
+      if (d && (Object.keys(d.decisions || {}).length || d.meta?.order || Object.keys(d.flags || {}).length)) return ['warn', 'Rascunho, falta salvar'];
+      return ['', 'Ainda não começou'];
+    };
+    const sprintCard = (x, mineToo) => {
+      const [cls, lbl] = stateOf(x);
+      return `<a class="spc" href="?s=${encodeURIComponent(x.path)}">
+        <span class="spt">${esc(mineToo ? x.title : x.dev)}</span>
+        <span class="spm">${esc(x.board)} · ${esc(x.sprintLabel)}</span>
+        <span class="spf"><span class="pill ${cls}">${esc(lbl)}</span><span class="go">Abrir <span aria-hidden="true">→</span></span></span></a>`;
+    };
+    const COLS = [
+      { key: 'todo', label: 'A fazer', st: ['Todo', 'Backlog', 'Sem status'], c: 'var(--mute)' },
+      { key: 'prog', label: 'Em andamento', st: ['In progress'], c: 'var(--slate)' },
+      { key: 'rev', label: 'Em review', st: ['In review'], c: '#7c6fd1' },
+      { key: 'fqa', label: 'Reprovada no QA', st: ['Failed QA'], c: 'var(--red)', hideEmpty: true },
+      { key: 'qa', label: 'Em teste de QA', st: ['Test QA'], c: '#c9a227' },
+      { key: 'done', label: 'Concluída', st: ['Done'], c: 'var(--ok)' },
+    ];
+    const kcard = (c, col) => `<a class="kk" style="--c:${col.c}" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="kn">#${esc(c.n)}</span><span class="kt">${esc(c.title)}</span>${c.size || c.priority ? `<span class="km">${c.size ? `<span>${esc(c.size)}</span>` : ''}${c.priority ? `<span>${esc(c.priority)}</span>` : ''}</span>` : ''}</a>`;
+    const SHOW = 4;
+    const boards = (now?.boards || []).map((b) => ({ b, cards: (b.closing?.cards || []).filter((c) => c.devs.includes(u.login)) })).filter((x) => x.cards.length);
+    const kanban = boards.map(({ b, cards }) => {
+      const cols = COLS.map((col) => ({ col, list: cards.filter((c) => col.st.includes(c.status)) })).filter(({ col, list }) => list.length || !col.hideEmpty);
+      const done = cards.filter((c) => c.status === 'Done').length;
+      return `<div class="bd"><div class="bdh"><h3>${esc(b.name)}</h3><span>${esc(itLabel(b.closing.title))} · ${done} de ${cards.length} concluídas</span></div>
+        <div class="kb" role="list" aria-label="${esc(b.name)}">${cols.map(({ col, list }) => `<div class="kc" role="listitem" aria-label="${esc(col.label)}: ${list.length}">
+          <div class="kch" style="--c:${col.c}"><i aria-hidden="true"></i>${esc(col.label)}<b>${list.length}</b></div>
+          ${!list.length ? '<p class="kempty">Nada aqui.</p>' : list.slice(0, SHOW).map((c) => kcard(c, col)).join('')}
+          ${list.length > SHOW ? `<details><summary>Mais ${list.length - SHOW}</summary><div>${list.slice(SHOW).map((c) => kcard(c, col)).join('')}</div></details>` : ''}
+        </div>`).join('')}</div></div>`;
+    }).join('');
+    $('home').innerHTML = `<header class="hh"><div class="wrap">
+        <div class="hrow"><span class="tab">Sprint</span><span class="hacct">${u.login === owner ? '<a href="painel.html">Painel das sprints</a>' : ''}<span>${esc(u.login)}</span><button type="button" id="homeOut">Sair</button></span></div>
+        <div class="hello"><img src="https://github.com/${encodeURIComponent(u.login)}.png?size=112" alt="" width="56" height="56"><h1>Olá, ${esc(name)}</h1></div>
+        <p class="sub">Aqui ficam as suas sprints para planejar e o board do que está andando agora.</p>
+      </div></header>
+      <main class="wrap hm">
+        <section class="hs"><div class="sh"><h2>Suas sprints</h2><p>Abra para revisar, trocar e salvar.</p></div>
+          ${mine.length ? `<div class="spg">${mine.map((x) => sprintCard(x, true)).join('')}</div>` : '<p class="hempty">Nenhuma sprint com o seu usuário por enquanto.</p>'}</section>
+        <section class="hs"><div class="sh"><h2>Em andamento agora</h2>${now ? `<p>Foto do board de ${fmtAt(Date.parse(now.generatedAt))}; atualiza nos dias úteis às 8 h, 11 h, 14 h e 17 h.</p>` : ''}</div>
+          ${kanban || '<p class="hempty">Nenhum card seu na sprint corrente.</p>'}</section>
+        ${rest.length ? `<section class="hs"><div class="sh"><h2>Sprints do time</h2><p>Só você vê.</p></div><div class="spg">${rest.map((x) => sprintCard({ ...x, dev: `${x.dev} · ${x.board.replace('Planejamento ', '')}` }, false)).join('')}</div></section>` : ''}
+      </main>`;
+    $('homeOut').onclick = () => GH.logout();
+    document.title = 'Sprints';
+    root.classList.remove('booting');
+    root.classList.add('home');
   }
 })();
