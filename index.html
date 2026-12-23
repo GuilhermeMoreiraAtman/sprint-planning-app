@@ -190,14 +190,23 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .gate-in h2{font-size:20px;margin-top:20px}
 .acct{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
 .acct button{border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.row.flash{animation:none;box-shadow:inset 0 0 0 3px var(--slate)}}
+.spin{display:inline-block;width:1em;height:1em;margin-right:.5em;vertical-align:-.15em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.loading{cursor:progress}
+.savest{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:99px;font-size:14px;font-weight:600;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px rgb(0 0 0/.25);transition:opacity .3s}
+.savest.ok{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.savest.err{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn)}
+.savest.fade{opacity:0}
+.savest[hidden]{display:none}
+.gate-out{margin-top:8px;border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px;font:inherit}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}*{scroll-behavior:auto!important;transition:none!important}.row.flash{animation:none;box-shadow:inset 0 0 0 3px var(--slate)}}
 </style>
 </head>
 <body>
 <div id="gate"><div class="gate-in">
   <span class="tab">Sprint</span>
   <h1>Planejamento de sprint</h1>
-  <p id="gateMsg">Carregando...</p>
+  <p id="gateMsg"><span class="spin" aria-hidden="true"></span>Carregando...</p>
   <button class="btn pri" id="gateBtn" hidden>Entrar com GitHub</button>
   <div id="gateList"></div>
 </div></div>
@@ -512,8 +521,8 @@ async function save(path, data){
   q[path] = data;
   if (!db || busy[path]) return;
   busy[path] = true;
-  try { while (q[path]) { const d=q[path]; q[path]=null; const at = Date.now(); await db.doc(path).set({...d, at, by: me||null}); if (path!=='meta/confirmation') lastAt = Math.max(lastAt, at); } }
-  catch { $('conn').hidden=false; $('conn').textContent='Não consegui salvar a última escolha. Recarregue a página; se repetir, peça ao Guilherme acesso de edição.'; }
+  try { while (q[path]) { const d=q[path]; q[path]=null; const at = Date.now(); await db.doc(path).set({...d, at, by: me||null}); if (path!=='meta/confirmation') lastAt = Math.max(lastAt, at); } return true; }
+  catch { $('conn').hidden=false; $('conn').textContent='Não consegui salvar a última escolha. Recarregue a página; se repetir, peça ao Guilherme acesso de edição.'; return false; }
   finally { busy[path]=false; }
 }
 const setDec = (n, patch) => { dec[n] = {...(dec[n]||{choice:null,with:null,other:'',note:''}), ...patch}; save('decisions/'+n, dec[n]); };
@@ -560,7 +569,7 @@ function askConfirm(){
 $('confirmBtn').addEventListener('click', askConfirm);
 $('mConfirm').addEventListener('click', askConfirm);
 $('dlgNo').addEventListener('click', () => $('dlg').classList.remove('open'));
-$('dlgYes').addEventListener('click', async () => { meta = {confirmedAt: Date.now()}; await save('meta/confirmation', meta); $('dlg').classList.remove('open'); summary(); });
+$('dlgYes').addEventListener('click', async () => { const b=$('dlgYes'), no=$('dlgNo'), lbl=b.textContent; b.disabled=no.disabled=true; b.classList.add('loading'); b.innerHTML='<span class="spin" aria-hidden="true"></span>Confirmando...'; const prev=meta; meta = {confirmedAt: Date.now()}; const ok = await save('meta/confirmation', meta); b.disabled=no.disabled=false; b.classList.remove('loading'); b.textContent=lbl; if (ok===false){ meta=prev; window.sprintStatus?.('err','Não consegui confirmar. Tente de novo.'); } else { $('dlg').classList.remove('open'); window.sprintStatus?.('ok','Sprint confirmada. O Guilherme já pode ver.', 5000); } summary(); });
 
 renderCarry(); render();
 window.claude?.hot?.snapshot?.(() => ({drafts, general: $('general').value, open:[...openRows]}));
@@ -594,8 +603,9 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(wi
 })();
 }
 </script>
-<script src="config.js?v=202612231031"></script>
-<script src="gh.js?v=202612231031"></script>
-<script src="boot.js?v=202612231031"></script>
+<script src="config.js?v=202612231056"></script>
+<script src="gh.js?v=202612231056"></script>
+<script src="boot.js?v=202612231056"></script>
+
 </body>
 </html>

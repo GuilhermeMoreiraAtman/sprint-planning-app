@@ -11,6 +11,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.spin{display:inline-block;width:1em;height:1em;margin-right:.5em;vertical-align:-.15em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+.btn.loading{cursor:progress}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
 a{color:var(--slate)}
@@ -87,7 +91,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     <div class="kpi"><b id="kNew">0</b><span>tarefas novas dos devs</span></div>
     <div class="kpi warn"><b id="kRev">0</b><span>novas sem revisão ou inviáveis</span></div>
   </div>
-  <p class="sub" id="msg"></p>
+  <p class="sub" id="msg" aria-live="polite"><span class="spin" aria-hidden="true"></span>Carregando as sprints...</p>
 </div></header>
 <section class="wrap" id="newSec" style="padding-top:28px" hidden>
   <div class="sh"><h2>Tarefas novas</h2><p>Reservas incluídas e issues que entraram por troca. Só aparecem aqui, para você.</p></div>
@@ -116,12 +120,15 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const C = window.SPRINT_CONFIG;
   const POLL_MS = 30000;
+  const SPIN = '<span class="spin" aria-hidden="true"></span>';
+  const loginBtn = () => { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = () => { const b=$('lg'); b.disabled=true; b.classList.add('loading'); b.innerHTML = SPIN + 'Abrindo o GitHub...'; GH.login(); }; };
   const fmt = ms => new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  if (new URLSearchParams(location.search).has('code')) $('msg').innerHTML = SPIN + 'Entrando com o GitHub...';
   try { await GH.finishLogin(); } catch {}
-  if (!GH.token()) { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
+  if (!GH.token()) return loginBtn();
   let me;
-  try { me = await GH.me(); } catch { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
-  $('who').textContent = me.login; $('logout').hidden = false; $('logout').onclick = () => { GH.logout(); };
+  try { me = await GH.me(); } catch { return loginBtn(); }
+  $('who').textContent = me.login; $('logout').hidden = false; $('logout').onclick = () => { const b=$('logout'); b.disabled=true; b.innerHTML = SPIN + 'Saindo...'; GH.logout(); };
   if (me.login !== C.dataRepo.split('/')[0]) { $('msg').innerHTML = 'O painel é só do planejador. <a href="./">Ver as suas sprints</a>.'; return; }
   let idx;
   try { idx = (await GH.readJson('sprints/index.json')).data; }
@@ -275,11 +282,13 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   });
 
   async function refresh(){
+    $('msg').innerHTML = SPIN + 'Atualizando...';
     await Promise.all(idx.map(async x => {
       try { D[x.path] = (await GH.readJson(`sprints/${x.path}.decision.json`)).data; } catch {}
       try { RV[x.path] = (await GH.readJson(`sprints/${x.path}.review.json`)).data?.reviews || {}; } catch {}
     }));
     render();
+    $('msg').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
   }
   await refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);

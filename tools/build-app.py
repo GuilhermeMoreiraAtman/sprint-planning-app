@@ -32,12 +32,21 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .gate-in h2{font-size:20px;margin-top:20px}
 .acct{margin-left:auto;display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
 .acct button{border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px}
-@media(prefers-reduced-motion:reduce){""")
+.spin{display:inline-block;width:1em;height:1em;margin-right:.5em;vertical-align:-.15em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.loading{cursor:progress}
+.savest{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:99px;font-size:14px;font-weight:600;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px rgb(0 0 0/.25);transition:opacity .3s}
+.savest.ok{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.savest.err{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn)}
+.savest.fade{opacity:0}
+.savest[hidden]{display:none}
+.gate-out{margin-top:8px;border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px;font:inherit}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}""")
 rep('<body>\n', """<body>
 <div id="gate"><div class="gate-in">
   <span class="tab">Sprint</span>
   <h1>Planejamento de sprint</h1>
-  <p id="gateMsg">Carregando...</p>
+  <p id="gateMsg"><span class="spin" aria-hidden="true"></span>Carregando...</p>
   <button class="btn pri" id="gateBtn" hidden>Entrar com GitHub</button>
   <div id="gateList"></div>
 </div></div>
@@ -46,6 +55,10 @@ rep('<button class="theme" id="themeBtn" aria-label="Trocar tema">Tema: automát
     '<button class="theme" id="themeBtn" aria-label="Trocar tema">Tema: automático</button><span class="acct"><a href="./">Sprints</a><span id="who"></span><button type="button" onclick="GH.logout()">Sair</button></span></div>')
 rep('Suas escolhas ainda não estão sendo salvas: abra esta página logado no claude.ai. Se continuar assim, peça ao Guilherme acesso de edição.',
     'Suas escolhas ainda não estão sendo salvas. Recarregue a página; se continuar assim, avise o Guilherme.')
+rep("lastAt = Math.max(lastAt, at); } }", "lastAt = Math.max(lastAt, at); } return true; }")
+rep("acesso de edição.'; }\n  finally { busy[path]=false; }", "acesso de edição.'; return false; }\n  finally { busy[path]=false; }")
+rep("$('dlgYes').addEventListener('click', async () => { meta = {confirmedAt: Date.now()}; await save('meta/confirmation', meta); $('dlg').classList.remove('open'); summary(); });",
+    "$('dlgYes').addEventListener('click', async () => { const b=$('dlgYes'), no=$('dlgNo'), lbl=b.textContent; b.disabled=no.disabled=true; b.classList.add('loading'); b.innerHTML='<span class=\"spin\" aria-hidden=\"true\"></span>Confirmando...'; const prev=meta; meta = {confirmedAt: Date.now()}; const ok = await save('meta/confirmation', meta); b.disabled=no.disabled=false; b.classList.remove('loading'); b.textContent=lbl; if (ok===false){ meta=prev; window.sprintStatus?.('err','Não consegui confirmar. Tente de novo.'); } else { $('dlg').classList.remove('open'); window.sprintStatus?.('ok','Sprint confirmada. O Guilherme já pode ver.', 5000); } summary(); });")
 rep('<script id="plan" type="application/json">__PLAN__</script>', '<script id="plan" type="application/json">null</script>')
 a = s.index('<script>\n{\nconst P = JSON.parse')
 b = s.index('</script>', a)

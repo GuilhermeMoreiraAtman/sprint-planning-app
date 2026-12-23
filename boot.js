@@ -5,20 +5,40 @@
   const SAVE_DEBOUNCE_MS = 1200;
   const root = document.documentElement;
 
-  const gate = (msg, { button = false, list = '' } = {}) => {
-    $('gateMsg').innerHTML = msg;
+  const SPIN = '<span class="spin" aria-hidden="true"></span>';
+  const gate = (msg, { button = false, list = '', loading = false } = {}) => {
+    $('gateMsg').innerHTML = (loading ? SPIN : '') + msg;
     $('gateBtn').hidden = !button;
     $('gateList').innerHTML = list;
   };
+  const startLogin = () => {
+    const b = $('gateBtn');
+    b.disabled = true; b.classList.add('loading'); b.innerHTML = SPIN + 'Abrindo o GitHub...';
+    GH.login();
+  };
+
+  const pill = document.createElement('div');
+  pill.className = 'savest'; pill.setAttribute('role', 'status'); pill.setAttribute('aria-live', 'polite'); pill.hidden = true;
+  document.body.appendChild(pill);
+  let pillTimer = null;
+  window.sprintStatus = (kind, text, ms) => {
+    clearTimeout(pillTimer);
+    pill.className = 'savest' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
+    pill.innerHTML = (kind === 'busy' ? SPIN : kind === 'ok' ? '<span aria-hidden="true">✓</span>' : '') + esc(text);
+    pill.hidden = false;
+    if (ms) pillTimer = setTimeout(() => { pill.classList.add('fade'); pillTimer = setTimeout(() => { pill.hidden = true; }, 300); }, ms);
+  };
+
+  if (new URLSearchParams(location.search).has('code')) gate('Entrando com o GitHub...', { loading: true });
 
   try {
     await GH.finishLogin();
   } catch (e) {
     gate(`Não consegui concluir o login (${esc(e.message)}). Tente de novo.`, { button: true });
-    $('gateBtn').onclick = GH.login;
+    $('gateBtn').onclick = startLogin;
     return;
   }
-  $('gateBtn').onclick = GH.login;
+  $('gateBtn').onclick = startLogin;
   if (!GH.token()) return gate('Entre com a sua conta do GitHub para ver a sua sprint.', { button: true });
 
   let user;
@@ -31,6 +51,7 @@
   const owner = window.SPRINT_CONFIG.dataRepo.split('/')[0];
   const s = new URLSearchParams(location.search).get('s');
   if (!s || !SLUG.test(s)) return showList(user);
+  gate('Carregando a sua sprint...', { loading: true });
 
   let proposal;
   try {
@@ -68,10 +89,19 @@
       }
       throw new Error('conflict');
     });
-    try { await writing; ws.forEach((w) => w.ok()); } catch (e) { writing = Promise.resolve(); ws.forEach((w) => w.fail(e)); }
+    try {
+      await writing;
+      ws.forEach((w) => w.ok());
+      if (!waiters.length) window.sprintStatus('ok', 'Tudo salvo', 2500);
+    } catch (e) {
+      writing = Promise.resolve();
+      ws.forEach((w) => w.fail(e));
+      window.sprintStatus('err', 'Não consegui salvar. Recarregue a página.');
+    }
   }
   const schedule = (immediate) => new Promise((ok, fail) => {
     waiters.push({ ok, fail });
+    window.sprintStatus('busy', 'Salvando...');
     clearTimeout(timer);
     timer = setTimeout(flushNow, immediate ? 0 : SAVE_DEBOUNCE_MS);
   });
@@ -103,6 +133,7 @@
   root.classList.remove('booting');
 
   async function showList(u) {
+    gate('Carregando as suas sprints...', { loading: true });
     let idx;
     try { idx = (await GH.readJson('sprints/index.json')).data; }
     catch (e) {
@@ -118,7 +149,9 @@
     gate(`Olá, ${esc(u.login)}.`, {
       list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
         ${rest.length ? `<h2>Outras</h2><ul>${rest.map(li).join('')}</ul>` : ''}
-        ${u.login === owner ? '<p><a href="painel.html">Painel das sprints</a></p>' : ''}`,
+        ${u.login === owner ? '<p><a href="painel.html">Painel das sprints</a></p>' : ''}
+        <button type="button" class="gate-out" id="gateOut">Sair (${esc(u.login)})</button>`,
     });
+    $('gateOut').onclick = () => GH.logout();
   }
 })();
