@@ -46,8 +46,8 @@
   async function login() {
     const st = crypto.getRandomValues(new Uint32Array(4)).join('-');
     sessionStorage.setItem(STATE_KEY, st);
-    sessionStorage.setItem(BACK_KEY, location.search);
-    const redirect = location.origin + location.pathname;
+    sessionStorage.setItem(BACK_KEY, location.pathname + location.search + location.hash);
+    const redirect = location.origin + location.pathname.replace(/[^/]*$/, '');
     location.href = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(C.clientId)}&scope=repo&state=${st}&redirect_uri=${encodeURIComponent(redirect)}`;
   }
 
@@ -57,14 +57,21 @@
     if (!code) return false;
     const expected = sessionStorage.getItem(STATE_KEY);
     sessionStorage.removeItem(STATE_KEY);
-    const back = sessionStorage.getItem(BACK_KEY) || '';
+    const saved = sessionStorage.getItem(BACK_KEY) || '';
     sessionStorage.removeItem(BACK_KEY);
-    history.replaceState(null, '', location.pathname + back);
+    const back = saved.startsWith('/') ? saved : location.pathname + saved;
+    history.replaceState(null, '', location.pathname);
     if (!expected || st !== expected) throw new Error('state_mismatch');
     const r = await fetch(C.authUrl + '/exchange', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.access_token) throw new Error(j.error || 'exchange_failed');
     sessionStorage.setItem(TOKEN_KEY, j.access_token);
+    const backPath = back.replace(/[?#].*$/, '');
+    if (backPath !== location.pathname && backPath.startsWith(location.pathname)) {
+      location.replace(back);
+      await new Promise(() => {});
+    }
+    history.replaceState(null, '', back);
     return true;
   }
 
