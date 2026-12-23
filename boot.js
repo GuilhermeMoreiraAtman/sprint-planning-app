@@ -144,12 +144,66 @@
     if (!idx) return gate(u.login === owner
       ? 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning (Install App, Only select repositories) e recarregue.'
       : 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.');
+    const eq = await GH.readJson('sprints/equipe.json').then((r) => r.data).catch(() => null);
+    const qaView = (eq?.qa || []).includes(u.login) || (u.login === owner && new URLSearchParams(location.search).has('qa'));
+    if (qaView) {
+      const now = await GH.readJson('sprints/andamento.json').then((r) => r.data).catch(() => null);
+      return renderQa(u, now, eq);
+    }
     const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
     const [now, decs] = await Promise.all([
       GH.readJson('sprints/andamento.json').then((r) => r.data).catch(() => null),
       Promise.all([...mine, ...rest].map((x) => GH.readJson(`sprints/${x.path}.decision.json`).then((r) => [x.path, r.data]).catch(() => [x.path, null]))).then(Object.fromEntries),
     ]);
     renderHome(u, mine, rest, now, decs);
+  }
+
+  function renderQa(u, now, eq) {
+    const fmtAt = (ms) => new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    const itLabel = (t) => (/^Iteration (\d+)$/.test(t || '') ? `${t} / Sprint ${t.split(' ')[1]}` : t || '');
+    const dur = (ms) => { const h = Math.round(ms / 36e5); return h < 1 ? 'menos de 1 h' : h < 24 ? `${h} h` : `${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ''}`; };
+    const nowMs = Date.parse(now?.generatedAt || '') || Date.now();
+    const nm = (l) => eq?.names?.[l] || l;
+    const avs = (ls) => ls.filter((l) => /^[A-Za-z0-9-]+$/.test(l)).map((l) => `<span class="qd"><img class="av" src="https://github.com/${l}.png?size=40" alt="" width="20" height="20" loading="lazy">${esc(nm(l))}</span>`).join('');
+    const seen = new Set(), cards = [];
+    for (const b of (now?.boards || []).filter((x) => (eq?.qaBoards || []).includes(x.key)))
+      for (const sp of [b.closing, b.planned].filter(Boolean))
+        for (const c of sp.cards || []) if (!seen.has(c.n)) { seen.add(c.n); cards.push({ ...c, sp: sp.title }); }
+    const lastAt = (c, st) => { const h = (c.hist || []).filter((x) => x[1] === st).pop(); return h ? Date.parse(h[0]) : null; };
+    const fails = (c) => (c.hist || []).filter((x) => x[1] === 'Failed QA').length;
+    const prs = (c) => (c.prs || []).filter((p) => p.state !== 'CLOSED').map((p) => `<a class="prc${p.state === 'MERGED' ? ' m' : ''}" href="${esc(p.url)}" target="_blank" rel="noopener" title="${p.state === 'MERGED' ? 'PR mesclado' : 'PR aberto'}">PR #${esc(p.n)}${p.state === 'MERGED' ? ' ✓' : ''}</a>`).join('');
+    const row = (c, color, info) => `<li class="qi" style="--c:${color}"><div class="qt"><a href="${esc(c.url)}" target="_blank" rel="noopener">#${esc(c.n)}</a>${esc(c.title)}</div>
+      <div class="qf">${avs(c.devs || [])}${info}${prs(c)}<span class="qsp">${esc(itLabel(c.sp))}</span></div></li>`;
+    const queue = cards.filter((c) => c.status === 'Test QA').map((c) => ({ c, at: lastAt(c, 'Test QA') ?? nowMs })).sort((a, b) => a.at - b.at);
+    const failed = cards.filter((c) => c.status === 'Failed QA').map((c) => ({ c, at: lastAt(c, 'Failed QA') ?? nowMs })).sort((a, b) => a.at - b.at);
+    const review = cards.filter((c) => c.status === 'In review'), prog = cards.filter((c) => c.status === 'In progress');
+    const OLD = 48 * 36e5;
+    const qList = queue.map(({ c, at }) => row(c, '#c9a227', `<span class="qage${nowMs - at > OLD ? ' old' : ''}">na fila há ${dur(nowMs - at)}</span>${fails(c) ? `<span class="pill warn">reteste · ${fails(c)} ${fails(c) === 1 ? 'reprovação' : 'reprovações'}</span>` : ''}`)).join('');
+    const fList = failed.map(({ c, at }) => { const by = (c.hist || []).filter((x) => x[1] === 'Failed QA').pop()?.[2];
+      return row(c, 'var(--red)', `<span>reprovada há ${dur(nowMs - at)}${by && by !== 'github-project-automation' ? ` por ${esc(nm(by).split(' ')[0])}` : ''}</span>`); }).join('');
+    const cList = (list, color, st) => list.map((c) => row(c, color, `${fails(c) ? `<span class="pill warn">já voltou do QA ${fails(c)}×</span>` : ''}<span>${st} há ${dur(nowMs - (lastAt(c, c.status) ?? nowMs))}</span>`)).join('');
+    const empty = (t) => `<p class="hempty">${t}</p>`;
+    const name = nm(u.login) === u.login ? u.name || u.login : nm(u.login);
+    $('home').innerHTML = `<header class="hh"><div class="wrap">
+        <div class="hrow"><span class="tab">QA</span><span class="hacct">${u.login === owner ? '<a href="./">Minha página</a><a href="painel.html">Painel das sprints</a>' : ''}<span>${esc(u.login)}</span><button type="button" id="homeOut">Sair</button></span></div>
+        <div class="hello"><img src="https://github.com/${encodeURIComponent(u.login)}.png?size=112" alt="" width="56" height="56"><h1>Olá, ${esc(String(name).split(' ')[0])}</h1></div>
+        <p class="sub">Fila de teste do ${esc((now?.boards || []).filter((x) => (eq?.qaBoards || []).includes(x.key)).map((x) => x.name.replace(/^Planejamento\s+/, '')).join(' e ') || 'time')}: o que espera teste, o que foi reprovado e o que vem por aí.</p>
+        ${now ? `<p class="hnote">Foto do board de ${fmtAt(nowMs)}; atualiza nos dias úteis às 8 h, 11 h, 14 h e 17 h.</p>` : ''}
+      </div></header>
+      <main class="wrap hm">
+        <div class="qst"><div class="warn"><b>${queue.length}</b><span>na fila de QA</span></div><div><b>${queue.length ? dur(nowMs - queue[0].at) : '-'}</b><span>o mais antigo na fila</span></div><div class="${failed.length ? 'bad' : ''}"><b>${failed.length}</b><span>${failed.length === 1 ? 'reprovada' : 'reprovadas'}, com o dev</span></div><div><b>${review.length}</b><span>em review, chegando</span></div></div>
+        <section class="hs"><div class="sh"><h2>Fila de QA</h2><p>Mais antigo primeiro. Cards marcados com reteste já foram reprovados antes.</p></div>
+          ${qList ? `<ul class="ql">${qList}</ul>` : empty('Fila vazia. Nada esperando teste.')}</section>
+        <section class="hs"><div class="sh"><h2>Reprovadas</h2><p>Voltaram para o dev e ainda não foram retomadas.</p></div>
+          ${fList ? `<ul class="ql">${fList}</ul>` : empty('Nenhuma reprovada parada.')}</section>
+        <section class="hs"><div class="sh"><h2>O que vem para o QA</h2><p>Da sprint corrente e da próxima, com o estado dos PRs.</p></div>
+          <h3 class="qh">Em review <b>${review.length}</b></h3>${review.length ? `<ul class="ql">${cList(review, '#7c6fd1', 'em review')}</ul>` : empty('Nada em review agora.')}
+          <h3 class="qh">Em andamento <b>${prog.length}</b></h3>${prog.length ? `<ul class="ql">${cList(prog, 'var(--slate)', 'em andamento')}</ul>` : empty('Nada em andamento agora.')}</section>
+      </main>`;
+    $('homeOut').onclick = () => GH.logout();
+    document.title = 'Fila de QA';
+    root.classList.remove('booting');
+    root.classList.add('home');
   }
 
   function renderHome(u, mine, rest, now, decs) {
@@ -191,7 +245,7 @@
         </div>`).join('')}</div></div>`;
     }).join('');
     $('home').innerHTML = `<header class="hh"><div class="wrap">
-        <div class="hrow"><span class="tab">Sprint</span><span class="hacct">${u.login === owner ? '<a href="painel.html">Painel das sprints</a>' : ''}<span>${esc(u.login)}</span><button type="button" id="homeOut">Sair</button></span></div>
+        <div class="hrow"><span class="tab">Sprint</span><span class="hacct">${u.login === owner ? '<a href="painel.html">Painel das sprints</a><a href="?qa=1">Visão do QA</a>' : ''}<span>${esc(u.login)}</span><button type="button" id="homeOut">Sair</button></span></div>
         <div class="hello"><img src="https://github.com/${encodeURIComponent(u.login)}.png?size=112" alt="" width="56" height="56"><h1>Olá, ${esc(name)}</h1></div>
         <p class="sub">Aqui ficam as suas sprints para planejar e o board do que está andando agora.</p>
       </div></header>

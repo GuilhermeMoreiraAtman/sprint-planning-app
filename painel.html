@@ -179,6 +179,9 @@ body.showing{overflow:hidden}
 #show .fcols p,#show .fcols ul{margin:0;font-size:clamp(13px,min(1.1vw,2vh),16px);line-height:1.4}
 #show .fcols ul{padding-left:1.1em;display:grid;gap:4px}
 #show .fcols li.bad{color:var(--red)}
+.big .bad b{color:var(--red)}
+#show .qac li small{color:var(--mute);white-space:nowrap}
+#show .qac a{font-weight:600}
 #show .nx ul.nxs{gap:3px;font-size:clamp(13px,min(1.1vw,2.1vh),17px)}
 #show .nx ul.nxs li{display:grid;grid-template-columns:4.6em minmax(0,1fr);-webkit-line-clamp:unset;line-height:1.35}
 #show .nx ul.nxs li a{font-variant-numeric:tabular-nums}
@@ -560,7 +563,7 @@ ${blocks}
     if (!w){ $('msg').textContent = 'O navegador bloqueou a janela do PDF. Libere pop-ups para esta página e tente de novo.'; return; }
     w.document.open(); w.document.write(pdfHtml(which)); w.document.close();
   }
-  let DST = null, FOL = null;
+  let DST = null, FOL = null, EQP = null;
   const ST_SHORT = {'Done':'concluída','Test QA':'em QA','Failed QA':'reprovada no QA','In review':'em review','In progress':'em andamento','Todo':'a fazer','Backlog':'backlog'};
   const rangeOf = (a, b) => a && b ? (a.slice(5,7)===b.slice(5,7) ? `${a.slice(8,10)} a ${dm(b)}` : `${dm(a)} a ${dm(b)}`) : '';
   function autoPoints(cards){
@@ -597,6 +600,38 @@ ${blocks}
       <div class="fg" style="--w:${weeks.length}">${head}${rows}</div>
       <p class="flg"><span><i class="off r-front"></i>folga front</span><span><i class="off r-back"></i>folga back</span><span><i class="sug r-back"></i>sugestão</span><span><i class="hol"></i>feriado</span><span><i class="col"></i>folga coletiva</span></p>
       <div class="fcols"><section><h3>Na sprint que vem</h3><p>${nextTxt}</p></section><section><h3>Atenção</h3><ul>${conf}${thin}</ul></section><section><h3>Sugestões de folga</h3><ul>${sg}</ul></section></div>`;
+  }
+  const durTxt = ms => { const h = Math.round(ms/36e5); return h < 1 ? 'menos de 1 h' : h < 24 ? `${h} h` : `${Math.floor(h/24)} d${h%24?` ${h%24} h`:''}`; };
+  function qaStats(c, nowMs){
+    const from = Date.parse(`${c.start}T00:00:00-03:00`), ok = [], bad = [], waits = [], queue = [];
+    for (const k of c.cards){
+      const h = k.hist || [];
+      h.forEach(([at, st], i) => {
+        if (st !== 'Test QA') return;
+        const nx = h[i+1];
+        if (!nx){ if (k.status === 'Test QA') queue.push({k, since: Date.parse(at)}); return; }
+        const t = Date.parse(nx[0]);
+        if (t < from) return;
+        if (nx[1] === 'Done'){ ok.push(k); waits.push(t - Date.parse(at)); }
+        else if (nx[1] === 'Failed QA'){ bad.push({k, by: nx[2], at: t}); waits.push(t - Date.parse(at)); }
+      });
+    }
+    queue.sort((a, b) => a.since - b.since);
+    const avg = waits.length ? waits.reduce((a, b) => a + b, 0) / waits.length : 0;
+    return { ok: [...new Set(ok)], bad, avg, queue, nowMs };
+  }
+  function qaSlide(b, short){
+    const c = b.closing, q = qaStats(c, Date.parse(RES.generatedAt) || Date.now()), repo = c.cards[0]?.repo || '';
+    const qn = l => EQP?.names?.[l] || nameOf(l);
+    const li = (k, extra) => `<li title="${esc(k.title)}"><a href="https://github.com/${esc(repo)}/issues/${esc(k.n)}" target="_blank" rel="noopener">#${esc(k.n)}</a> ${esc(k.title.length > 70 ? `${k.title.slice(0, 68)}…` : k.title)}${extra ? ` <small>${esc(extra)}</small>` : ''}</li>`;
+    const badL = q.bad.length ? q.bad.map(x => li(x.k, x.by && x.by !== 'github-project-automation' ? `por ${qn(x.by).split(' ')[0]}` : '')).join('') : '<li>Nenhuma reprovação na sprint.</li>';
+    const old = q.queue.slice(0, 5).map(x => li(x.k, `há ${durTxt(q.nowMs - x.since)}`)).join('') || '<li>Fila vazia.</li>';
+    const qa = (EQP?.qa || []).map(l => `<span>${av(l)}<b>${esc(qn(l).split(' ')[0])}</b></span>`).join('');
+    return `<span class="sk">${esc(short)}</span><h2>Teste de QA</h2><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
+      ${qa ? `<div class="team">${qa}</div>` : ''}
+      <div class="big"><div class="ok"><b>${q.ok.length}</b><span>${q.ok.length===1?'aprovada':'aprovadas'} no QA</span></div><div class="${q.bad.length?'bad':''}"><b>${q.bad.length}</b><span>${q.bad.length===1?'reprovação':'reprovações'}</span></div><div class="warn"><b>${q.queue.length}</b><span>na fila agora</span></div><div><b>${q.avg ? esc(durTxt(q.avg)) : '-'}</b><span>tempo médio na fila</span></div></div>
+      <div class="fcols qac"><section><h3>Reprovadas na sprint</h3><ul>${badL}</ul></section><section><h3>Há mais tempo na fila</h3><ul>${old}</ul></section></div>
+      <p class="auto">Tempo na fila: de quando o card entrou em teste de QA até ser aprovado ou reprovado, contando noites e fim de semana.</p>`;
   }
   function buildSlides(){
     const S = [];
@@ -647,6 +682,7 @@ ${blocks}
               <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
         }
       }
+      if ((EQP?.qaBoards || []).includes(b.key)) S.push(qaSlide(b, short));
       if (FOL?.board === b.key && FOL.days?.length) S.push(folgasSlide(short));
     }
     return S;
@@ -763,6 +799,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     try { RES = (await GH.readJson('sprints/resumo.json')).data; } catch {}
     try { DST = (await GH.readJson('sprints/destaques.json')).data; } catch {}
     try { FOL = (await GH.readJson('sprints/folgas.json')).data; } catch {}
+    try { EQP = (await GH.readJson('sprints/equipe.json')).data; } catch {}
     render();
     if (document.body.classList.contains('rs')) renderResumo();
     $('msg').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
