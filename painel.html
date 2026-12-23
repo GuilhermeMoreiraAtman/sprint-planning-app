@@ -73,6 +73,7 @@ body:not(.rs) #resumo{display:none}
 .rsb>h2{font-size:30px}
 .rsb>.pn{margin-top:4px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px;margin-top:20px;align-items:start}
+.cols>.blk{margin-top:0}
 .blk{border:1px solid var(--rule);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
 .blk h3{font-size:21px}
 .blk .when{color:var(--mute);font-size:14px;margin:2px 0 0}
@@ -96,7 +97,8 @@ details.lst li small{color:var(--mute)}
 .lgd{margin-top:10px}.lgd p{margin:0;font-weight:600;font-size:14px}.lgd p small{color:var(--mute);font-weight:500}.lgd ul{margin-top:4px!important}
 .byd{display:grid;gap:2px}.byd h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}.byd summary .devh{vertical-align:middle}.mutd{color:var(--warn);font-weight:500}
 .rsact{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
-.rsact span{color:var(--mute);font-size:14px}
+.rsact>span{color:var(--mute);font-size:14px}
+.rsact .shr{color:var(--ink);font-size:14px;overflow-wrap:anywhere}
 body.showing{overflow:hidden}
 #show{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 #show .sl{flex:1;overflow:auto;width:100%;max-width:1440px;margin:0 auto;padding:clamp(24px,5vh,64px) clamp(24px,6vw,112px);display:flex;flex-direction:column;gap:clamp(12px,2.2vh,28px)}
@@ -564,6 +566,52 @@ ${blocks}
     }
     return S;
   }
+  const SHARE_KEY = 'sprint-share';
+  const shareNow = () => { try { const v = JSON.parse(localStorage.getItem(SHARE_KEY)||'null'); return v && v.expiresAt > Date.now() ? v : null; } catch { return null; } };
+  const untilTxt = ms => new Date(ms).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',', ' às');
+  function shareHtml(){
+    const S = buildSlides(), until = untilTxt(Date.now() + 72*3600e3);
+    const css = document.querySelector('style').textContent;
+    const data = JSON.stringify(S).replace(/</g, '\\u003c');
+    const first = RES.boards[0]?.closing;
+    return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Planning${first?` · ${esc(rangeOf(first.start, first.end))}`:''}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>${css}</style></head><body class="showing">
+<div id="show" role="main" aria-label="Apresentação da planning"><div class="sl" id="slide" tabindex="-1"></div><div class="snav"><span id="scount"></span><div><button class="btn" type="button" id="sfs">Tela cheia</button><button class="btn" type="button" id="sprev" aria-label="Slide anterior">←</button><button class="btn pri" type="button" id="snext" aria-label="Próximo slide">→</button></div></div></div>
+<script>(()=>{const S=${data};let i=0;const $=x=>document.getElementById(x);
+const go=k=>{i=Math.max(0,Math.min(S.length-1,k));$('slide').innerHTML=S[i];$('slide').scrollTop=0;$('scount').textContent=(i+1)+' de '+S.length+' · setas do teclado para navegar · disponível até ${until}';$('sprev').disabled=i===0;$('snext').disabled=i===S.length-1;};
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(i+1);}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(i-1);}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);});
+$('sprev').onclick=()=>go(i-1);$('snext').onclick=()=>go(i+1);$('sfs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});
+go(0);$('slide').focus();})();<\/script></body></html>`;
+  }
+  async function createShare(btn){
+    btn.disabled = true; btn.classList.add('loading'); btn.innerHTML = SPIN + 'Publicando...';
+    try {
+      const r = await fetch(C.authUrl + '/share', { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${GH.token()}`}, body: JSON.stringify({html: shareHtml()}) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error(j.error || r.status);
+      localStorage.setItem(SHARE_KEY, JSON.stringify({id:j.id, url:j.url, expiresAt:j.expiresAt}));
+      renderResumo();
+      try { await navigator.clipboard.writeText(j.url); $('msg').textContent = 'Link público criado e copiado.'; } catch { $('msg').textContent = 'Link público criado.'; }
+    } catch (e) {
+      $('msg').textContent = `Não consegui publicar o link (${e.message}). Tente de novo.`;
+      btn.disabled = false; btn.classList.remove('loading'); btn.textContent = 'Link público (72 h)';
+    }
+  }
+  async function revokeShare(btn){
+    const sh = shareNow(); if (!sh) return;
+    btn.disabled = true; btn.innerHTML = SPIN + 'Revogando...';
+    try {
+      const r = await fetch(`${C.authUrl}/s/${encodeURIComponent(sh.id)}`, { method:'DELETE', headers:{Authorization:`Bearer ${GH.token()}`} });
+      if (!r.ok) throw new Error(r.status);
+      localStorage.removeItem(SHARE_KEY); renderResumo(); $('msg').textContent = 'Link revogado: ele não abre mais.';
+    } catch (e) { $('msg').textContent = `Não consegui revogar (${e.message}).`; btn.disabled = false; btn.textContent = 'Revogar'; }
+  }
+  function shareBar(){
+    const sh = shareNow();
+    if (!sh) return `<button class="btn" type="button" data-share>Link público (72 h)</button>`;
+    return `<span class="shr">Link público até ${esc(untilTxt(sh.expiresAt))}: <a href="${esc(sh.url)}" target="_blank" rel="noopener">${esc(sh.url.replace(/^https:\/\//,''))}</a></span><button class="btn" type="button" data-copy>Copiar</button><button class="btn" type="button" data-share>Gerar outro</button><button class="btn" type="button" data-revoke>Revogar</button>`;
+  }
   function startShow(){
     if (!RES) return;
     const S = buildSlides();
@@ -585,10 +633,10 @@ ${blocks}
     $('sfs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.().catch(()=>{});
     go(0); $('slide').focus();
   }
-  $('resumo').addEventListener('click', e => { if (e.target.closest('[data-show]')) return startShow(); const b = e.target.closest('[data-pdf]'); if (b) openPdf(b.dataset.pdf); });
+  $('resumo').addEventListener('click', e => { if (e.target.closest('[data-show]')) return startShow(); const sb = e.target.closest('[data-share]'); if (sb) return void createShare(sb); const rb = e.target.closest('[data-revoke]'); if (rb) return void revokeShare(rb); if (e.target.closest('[data-copy]')) { const sh = shareNow(); if (sh) navigator.clipboard.writeText(sh.url).then(() => { $('msg').textContent = 'Link copiado.'; }, () => {}); return; } const b = e.target.closest('[data-pdf]'); if (b) openPdf(b.dataset.pdf); });
   function renderResumo(){
     if (!RES){ $('resumo').innerHTML = '<p class="empty">Ainda não há foto dos boards. Peça ao Claude: "rode o tools/resumo.py do sprint-planning".</p>'; return; }
-    $('resumo').innerHTML = `<div class="rsact"><button class="btn pri" type="button" data-show>Apresentar</button><span>${DST ? `Destaques escritos pelo Claude em ${esc(fmt(DST.generatedAt))}.` : 'Sem destaques escritos: os slides agrupam pelo título das issues.'}</span></div>` + RES.boards.map(b => {
+    $('resumo').innerHTML = `<div class="rsact"><button class="btn pri" type="button" data-show>Apresentar</button>${shareBar()}<span>${DST ? `Destaques escritos pelo Claude em ${esc(fmt(DST.generatedAt))}.` : 'Sem destaques escritos: os slides agrupam pelo título das issues.'}</span></div>` + RES.boards.map(b => {
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const pct = c.total ? Math.round(done/c.total*100) : 0;
       const devs = Object.entries(c.byDev).sort((a,b)=>b[1].total-a[1].total);
