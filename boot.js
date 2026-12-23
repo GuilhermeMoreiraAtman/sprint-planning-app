@@ -28,6 +28,7 @@
     return gate('Sua sessão expirou. Entre de novo.', { button: true });
   }
 
+  const owner = window.SPRINT_CONFIG.dataRepo.split('/')[0];
   const s = new URLSearchParams(location.search).get('s');
   if (!s || !SLUG.test(s)) return showList(user);
 
@@ -40,6 +41,7 @@
       : 'Não consegui ler a proposta. Recarregue a página.');
   }
   if (!proposal) return gate('Não encontrei essa sprint, ou você ainda não tem acesso a ela. Aceite o convite do GitHub, se chegou, e recarregue. <a href="./">Ver as sprints</a>.');
+  if (user.login !== owner && proposal.board?.assignee !== user.login) return gate('Essa sprint é de outra pessoa. <a href="./">Ver as suas sprints</a>.');
 
   const file = `sprints/${s}.decision.json`;
   const state = { decisions: {}, meta: {} };
@@ -108,11 +110,10 @@
         ? 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.'
         : 'Não consegui ler a lista de sprints. Recarregue a página.');
     }
-    const owner = window.SPRINT_CONFIG.dataRepo.split('/')[0];
     if (!idx) return gate(u.login === owner
       ? 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning (Install App, Only select repositories) e recarregue.'
       : 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.');
-    const mine = idx.filter((x) => x.login === u.login), rest = idx.filter((x) => x.login !== u.login);
+    const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
     const li = (x) => `<li><a href="?s=${encodeURIComponent(x.path)}">${esc(x.title)}</a><small>${esc(x.board)} · ${esc(x.sprintLabel)}</small></li>`;
     gate(`Olá, ${esc(u.login)}.`, {
       list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
