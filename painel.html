@@ -142,6 +142,19 @@ body.showing{overflow:hidden}
 #show .nx ul{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:clamp(14px,1.15vw,17px)}
 #show .nx li{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #show .nx li a{font-weight:600;text-decoration:none;margin-right:6px}
+#show .team{display:flex;flex-wrap:wrap;gap:6px 26px;font-size:clamp(14px,min(1.2vw,2.2vh),18px);color:var(--mute)}
+#show .team span{display:inline-flex;align-items:center}
+#show .team b{color:var(--ink);margin-right:6px}
+#show .thm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:clamp(12px,2.2vh,22px) clamp(18px,2.6vw,36px)}
+#show .thm section{border-top:3px solid var(--ink);padding-top:8px;display:grid;gap:6px;align-content:start}
+#show .thm h3{font-size:clamp(17px,min(1.6vw,2.8vh),23px)}
+#show .thm ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:clamp(13px,min(1.05vw,2vh),16px);line-height:1.3}
+#show .thm li{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:6px;align-items:center}
+#show .thm li a{font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
+#show .thm li .av{width:18px;height:18px;margin:0 0 0 2px}
+#show .nx ul.nxs{gap:3px;font-size:clamp(13px,min(1.1vw,2.1vh),17px)}
+#show .nx ul.nxs li{display:grid;grid-template-columns:4.6em minmax(0,1fr);-webkit-line-clamp:unset;line-height:1.35}
+#show .nx ul.nxs li a{font-variant-numeric:tabular-nums}
 #show .snav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(16px,3vw,32px);border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
 #show .snav div{display:flex;gap:8px;align-items:center}
 #show .snav .btn{min-height:40px}
@@ -565,14 +578,25 @@ ${blocks}
       const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
       const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
       if (sts.length){
+        const nx = d?.next && Object.keys(d.next).length ? d.next : null;
         const p0 = P[pages[0].path], rng = (String(p0?.sprintLabel||'').match(/\d{2}(?:\/\d{2})? a \d{2}\/\d{2}/)||[''])[0];
-        S.push(`<span class="sk">${esc(short)}</span><h2>O que vem</h2><p class="when">${esc(p0?.board?.iteration||itLabel(b.planned?.title||''))}${rng?` · ${esc(rng)}`:''}</p>
+        const head = `<span class="sk">${esc(short)}</span><h2>O que vem</h2><p class="when">${esc(p0?.board?.iteration||itLabel(b.planned?.title||''))}${rng?` · ${esc(rng)}`:''}</p>`;
+        if (d?.nextPoints?.length){
+          const pmap = new Map((b.planned?.cards||[]).map(k => [k.n, k]));
+          const team = sts.map(({x, st}) => { const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length, carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done').length;
+            return `<span>${av(x.login)}<b>${esc(x.dev)}</b> ${fresh} ${fresh===1?'nova':'novas'}${carry?` · ${carry} ${carry===1?'continua':'continuam'}`:''}</span>`; }).join('');
+          const card = p => { const k = p.text.indexOf(':'), name = k > 0 && k < 48 ? p.text.slice(0, k) : p.text;
+            return `<section><h3>${esc(name)}</h3><ul>${p.refs.map(n => { const c = pmap.get(n); return `<li title="${esc(c?.title||'')}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a><span>${esc(d.next?.[n] || c?.title || '')}</span>${(c?.devs||[]).slice(0,2).map(l => av(l)).join('')}</li>`; }).join('')}</ul></section>`; };
+          S.push(`${head}<div class="team">${team}</div><div class="thm">${d.nextPoints.map(card).join('')}</div>`);
+        } else {
+        S.push(`${head}
           <div class="nx">${sts.map(({x, st}) => {
             const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done');
             const carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done');
             const title = n => st.final.find(f => f.n===n)?.title || b.planned?.cards?.find(k => k.n===n)?.title || 'Issue indicada pelo dev';
             return `<section><h3>${av(x.login)}${esc(x.dev)}</h3><p>${st.kind==='wait'?'ainda não salvou · ':''}${fresh.length} ${fresh.length===1?'nova':'novas'}${carry.length?` · ${carry.length} ${carry.length===1?'continua':'continuam'}`:''}</p>
-              <ul>${fresh.slice(0,6).map(f => `<li><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(title(f.n))}</li>`).join('')}${fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
+              <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
+        }
       }
     }
     return S;
