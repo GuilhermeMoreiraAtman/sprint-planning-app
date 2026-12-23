@@ -96,9 +96,19 @@ details.lst li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px}
 details.lst li small{color:var(--mute)}
 .lgd{margin-top:10px}.lgd p{margin:0;font-weight:600;font-size:14px}.lgd p small{color:var(--mute);font-weight:500}.lgd ul{margin-top:4px!important}
 .byd{display:grid;gap:2px}.byd h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}.byd summary .devh{vertical-align:middle}.mutd{color:var(--warn);font-weight:500}
-.rsact{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
-.rsact>span{color:var(--mute);font-size:14px}
-.rsact .shr{color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.tabrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-top:20px;border-bottom:1px solid var(--rule)}
+.tabrow .tabs{margin-top:0;border-bottom:0}
+.tabact{display:flex;gap:8px;align-items:center;padding-bottom:8px}
+body:not(.rs) .tabact{display:none}
+.shm{position:relative}
+.shmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(380px,90vw);background:var(--bg);border:1px solid var(--rule);border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0 / .22);padding:16px;display:grid;gap:10px;font-size:14px}
+.shmenu h4{margin:0;font-size:13px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.shmenu p{margin:0}
+.shmenu .row{display:flex;flex-wrap:wrap;gap:8px}
+.shmenu .row .btn{min-height:36px;padding:0 12px}
+.shmenu a{overflow-wrap:anywhere}
+.shmenu hr{border:0;border-top:1px solid var(--rule);margin:4px 0;width:100%}
+.shmenu .mute{color:var(--mute)}
 body.showing{overflow:hidden}
 #show{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 #show .sl{flex:1;overflow:auto;width:100%;max-width:1440px;margin:0 auto;padding:clamp(24px,5vh,64px) clamp(24px,6vw,112px);display:flex;flex-direction:column;gap:clamp(12px,2.2vh,28px)}
@@ -172,7 +182,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     <div class="kpi warn"><b id="kFlag">0</b><span>sinais de bloqueio ou dúvida</span></div>
     <div class="kpi warn"><b id="kRev">0</b><span>novas sem revisão ou inviáveis</span></div>
   </div>
-  <div class="tabs" role="tablist"><button role="tab" id="tabConf" aria-selected="true">Confirmações</button><button role="tab" id="tabRes" aria-selected="false">Resumo da planning</button></div>
+  <div class="tabrow"><div class="tabs" role="tablist"><button role="tab" id="tabConf" aria-selected="true">Confirmações</button><button role="tab" id="tabRes" aria-selected="false">Resumo da planning</button></div><div class="tabact"><div class="shm"><button class="btn" type="button" id="shareBtn" aria-haspopup="true" aria-expanded="false" aria-controls="shareMenu">Compartilhar <span aria-hidden="true">▾</span></button><div class="shmenu" id="shareMenu" hidden></div></div><button class="btn pri" type="button" data-show><span aria-hidden="true">▶</span> Apresentar</button></div></div>
   <p class="sub" id="msg" aria-live="polite"><span class="spin" aria-hidden="true"></span>Carregando as sprints...</p>
 </div></header>
 <section class="wrap conf-only" id="newSec" style="padding-top:28px" hidden>
@@ -591,11 +601,11 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw new Error(j.error || r.status);
       localStorage.setItem(SHARE_KEY, JSON.stringify({id:j.id, url:j.url, expiresAt:j.expiresAt}));
-      renderResumo();
+      renderShareMenu();
       try { await navigator.clipboard.writeText(j.url); $('msg').textContent = 'Link público criado e copiado.'; } catch { $('msg').textContent = 'Link público criado.'; }
     } catch (e) {
       $('msg').textContent = `Não consegui publicar o link (${e.message}). Tente de novo.`;
-      btn.disabled = false; btn.classList.remove('loading'); btn.textContent = 'Link público (72 h)';
+      btn.disabled = false; btn.classList.remove('loading'); btn.textContent = 'Criar link público';
     }
   }
   async function revokeShare(btn){
@@ -604,14 +614,20 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     try {
       const r = await fetch(`${C.authUrl}/s/${encodeURIComponent(sh.id)}`, { method:'DELETE', headers:{Authorization:`Bearer ${GH.token()}`} });
       if (!r.ok) throw new Error(r.status);
-      localStorage.removeItem(SHARE_KEY); renderResumo(); $('msg').textContent = 'Link revogado: ele não abre mais.';
+      localStorage.removeItem(SHARE_KEY); renderShareMenu(); $('msg').textContent = 'Link revogado: ele não abre mais.';
     } catch (e) { $('msg').textContent = `Não consegui revogar (${e.message}).`; btn.disabled = false; btn.textContent = 'Revogar'; }
   }
-  function shareBar(){
+  function renderShareMenu(){
     const sh = shareNow();
-    if (!sh) return `<button class="btn" type="button" data-share>Link público (72 h)</button>`;
-    return `<span class="shr">Link público até ${esc(untilTxt(sh.expiresAt))}: <a href="${esc(sh.url)}" target="_blank" rel="noopener">${esc(sh.url.replace(/^https:\/\//,''))}</a></span><button class="btn" type="button" data-copy>Copiar</button><button class="btn" type="button" data-share>Gerar outro</button><button class="btn" type="button" data-revoke>Revogar</button>`;
+    const link = sh
+      ? `<p>Ativo até ${esc(untilTxt(sh.expiresAt))}</p><a href="${esc(sh.url)}" target="_blank" rel="noopener">${esc(sh.url.replace(/^https:\/\//,''))}</a><div class="row"><button class="btn pri" type="button" data-copy>Copiar</button><button class="btn" type="button" data-share>Gerar outro</button><button class="btn" type="button" data-revoke>Revogar</button></div>`
+      : `<p class="mute">Abre os slides sem login por 72 h. É uma foto de agora.</p><div class="row"><button class="btn pri" type="button" data-share>Criar link público</button></div>`;
+    $('shareMenu').innerHTML = `<h4>Link público</h4>${link}<hr><h4>PDF para a gestão</h4><div class="row"><button class="btn" type="button" data-pdf="all">PDF dos dois boards</button></div>`;
   }
+  const closeShare = () => { $('shareMenu').hidden = true; $('shareBtn').setAttribute('aria-expanded','false'); };
+  $('shareBtn').onclick = e => { e.stopPropagation(); const open = $('shareMenu').hidden; if (open){ renderShareMenu(); $('shareMenu').hidden = false; $('shareBtn').setAttribute('aria-expanded','true'); } else closeShare(); };
+  document.addEventListener('keydown', e => { if (e.key==='Escape' && !$('shareMenu').hidden){ closeShare(); $('shareBtn').focus(); } });
+
   function startShow(){
     if (!RES) return;
     const S = buildSlides();
@@ -633,10 +649,10 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     $('sfs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.().catch(()=>{});
     go(0); $('slide').focus();
   }
-  $('resumo').addEventListener('click', e => { if (e.target.closest('[data-show]')) return startShow(); const sb = e.target.closest('[data-share]'); if (sb) return void createShare(sb); const rb = e.target.closest('[data-revoke]'); if (rb) return void revokeShare(rb); if (e.target.closest('[data-copy]')) { const sh = shareNow(); if (sh) navigator.clipboard.writeText(sh.url).then(() => { $('msg').textContent = 'Link copiado.'; }, () => {}); return; } const b = e.target.closest('[data-pdf]'); if (b) openPdf(b.dataset.pdf); });
+  document.addEventListener('click', e => { if (!$('shareMenu').hidden && !e.target.closest('.shm')) closeShare(); if (e.target.closest('[data-show]')) return startShow(); const sb = e.target.closest('[data-share]'); if (sb) return void createShare(sb); const rb = e.target.closest('[data-revoke]'); if (rb) return void revokeShare(rb); if (e.target.closest('[data-copy]')) { const sh = shareNow(); if (sh) navigator.clipboard.writeText(sh.url).then(() => { $('msg').textContent = 'Link copiado.'; }, () => {}); return; } const b = e.target.closest('[data-pdf]'); if (b){ closeShare(); openPdf(b.dataset.pdf); } });
   function renderResumo(){
     if (!RES){ $('resumo').innerHTML = '<p class="empty">Ainda não há foto dos boards. Peça ao Claude: "rode o tools/resumo.py do sprint-planning".</p>'; return; }
-    $('resumo').innerHTML = `<div class="rsact"><button class="btn pri" type="button" data-show>Apresentar</button>${shareBar()}<span>${DST ? `Destaques escritos pelo Claude em ${esc(fmt(DST.generatedAt))}.` : 'Sem destaques escritos: os slides agrupam pelo título das issues.'}</span></div>` + RES.boards.map(b => {
+    $('resumo').innerHTML = RES.boards.map(b => {
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const pct = c.total ? Math.round(done/c.total*100) : 0;
       const devs = Object.entries(c.byDev).sort((a,b)=>b[1].total-a[1].total);
@@ -660,7 +676,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
           <div class="bar"><button class="btn" type="button" data-pdf="${esc(b.project)}">Gerar PDF para a gestão</button></div>
           <div class="byd"><h4>Tarefas planejadas por dev</h4>${sts.map(({x,st}) => `<details class="lst"><summary><span class="devh">${av(x.login)}${esc(x.dev)}</span> (${st.final.length})${st.kind==='wait'?' <small class="mutd">não salvou</small>':''}</summary>${st.final.length?`<ul>${st.final.map(f => `<li><a href="${esc(`https://github.com/${P[x.path]?.board?.repo}/issues/${f.n}`)}" target="_blank" rel="noopener">#${esc(f.n)}</a><span>${esc(f.title || 'Issue indicada pelo dev')}</span></li>`).join('')}</ul>`:'<p class="empty">Nenhuma tarefa.</p>'}</details>`).join('')}</div>
         </section></div></article>`;
-    }).join('') + `<p class="rsfoot">Foto dos boards de ${fmt(Date.parse(RES.generatedAt))}. Para atualizar antes da reunião, peça ao Claude: "rode o tools/resumo.py do sprint-planning". O planejado vem das páginas dos devs e atualiza sozinho. <button class="btn" type="button" data-pdf="all">PDF com os dois boards</button></p>`;
+    }).join('') + `<p class="rsfoot">Foto dos boards de ${fmt(Date.parse(RES.generatedAt))}. Para atualizar antes da reunião, peça ao Claude: "rode o tools/resumo.py do sprint-planning". O planejado vem das páginas dos devs e atualiza sozinho. ${DST ? `Destaques dos slides escritos pelo Claude em ${esc(fmt(DST.generatedAt))}.` : 'Sem destaques escritos: os slides agrupam pelo título das issues.'}</p>`;
   }
 
   async function refresh(){
