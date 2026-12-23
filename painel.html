@@ -94,6 +94,48 @@ details.lst ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;fon
 details.lst li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px}
 details.lst li small{color:var(--mute)}
 .byd{display:grid;gap:2px}.byd h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}.byd summary .devh{vertical-align:middle}.mutd{color:var(--warn);font-weight:500}
+.rsact{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
+.rsact span{color:var(--mute);font-size:14px}
+body.showing{overflow:hidden}
+#show{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+#show .sl{flex:1;overflow:auto;width:100%;max-width:1440px;margin:0 auto;padding:clamp(24px,5vh,64px) clamp(24px,6vw,112px);display:flex;flex-direction:column;gap:clamp(12px,2.2vh,28px)}
+#show .sl>:first-child{margin-top:auto}#show .sl>:last-child{margin-bottom:auto}#show .sl:focus{outline:none}
+#show .sk{display:inline-block;align-self:flex-start;background:var(--red);color:#fff;font-weight:600;font-size:clamp(13px,1.1vw,16px);padding:4px 12px;border-radius:2px}
+#show h1{font-size:clamp(36px,min(6vw,9vh),80px)}
+#show h2{font-size:clamp(28px,min(4.2vw,6.5vh),58px)}
+#show .when{color:var(--mute);font-size:clamp(16px,1.5vw,22px);margin:0}
+#show .hl{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(19px,min(2.3vw,3.6vh),32px);line-height:1.3;margin:0;max-width:48ch}
+#show .pts{margin:0;padding-left:1.1em;display:grid;gap:.75em;font-size:clamp(16px,min(1.65vw,2.7vh),24px);line-height:1.4;max-width:70ch}
+#show .pts li::marker{color:var(--red)}
+#show .big{gap:14px clamp(24px,4vw,64px)}
+#show .big div b{font-size:clamp(38px,min(6vw,8.5vh),88px)}
+#show .big div span{font-size:clamp(14px,1.2vw,18px)}
+#show .stack{height:16px;max-width:900px}
+#show .legend{font-size:clamp(13px,1.1vw,16px)}
+#show .dvh{display:flex;align-items:center;gap:18px}
+#show .dvh img{width:clamp(56px,6vw,88px);height:clamp(56px,6vw,88px);border-radius:50%;background:var(--panel);object-fit:cover}
+#show .dvh p{margin:4px 0 0;color:var(--mute);font-size:clamp(15px,1.4vw,20px)}
+#show .ref{display:inline-block;font-size:.68em;font-weight:600;padding:1px 9px;border-radius:99px;margin-left:6px;text-decoration:none;vertical-align:.12em;background:var(--panel);color:var(--ink);white-space:nowrap}
+#show .ref::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--c);margin-right:.4em;vertical-align:.02em}
+#show .cov{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px clamp(24px,4vw,56px);margin-top:8px}
+#show .cov section{border-top:3px solid var(--ink);padding-top:12px;display:grid;gap:10px}
+#show .cov h3{font-size:clamp(22px,2.2vw,30px)}
+#show .nx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px clamp(20px,3vw,44px)}
+#show .nx section{display:grid;gap:8px;align-content:start}
+#show .nx h3{font-size:clamp(20px,1.9vw,27px);display:flex;align-items:center;gap:10px}
+#show .nx h3 img{width:40px;height:40px;border-radius:50%;background:var(--panel)}
+#show .nx p{margin:0;color:var(--mute);font-size:clamp(14px,1.2vw,17px)}
+#show .nx ul{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:clamp(14px,1.15vw,17px)}
+#show .nx li{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#show .nx li a{font-weight:600;text-decoration:none;margin-right:6px}
+#show .snav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(16px,3vw,32px);border-top:1px solid var(--rule);font-size:14px;color:var(--mute)}
+#show .snav div{display:flex;gap:8px;align-items:center}
+#show .snav .btn{min-height:40px}
+#show .more{font-size:.68em;font-weight:600;color:var(--mute);margin-left:6px;vertical-align:.12em}
+#show .rlg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:clamp(12px,1vw,14px);color:var(--mute)}
+#show .rlg span::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:var(--c);margin-right:.4em}
+#show section+section{margin-top:0}
+#show .auto{font-size:clamp(13px,1.05vw,15px);color:var(--mute);margin:0}
 .rsfoot{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:8px;color:var(--mute);font-size:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
@@ -379,7 +421,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     for (const [path, rv] of Object.entries(RV)) for (const [n, r] of Object.entries(rv||{})) { const k = +n, cur = info.get(k)||{}; info.set(k, {title: cur.title || r.title, summary: cur.summary || r.summary}); }
     for (const b of RES?.boards||[]) for (const c of [...(b.planned?.cards||[]), ...(b.closing?.cards||[])]) { const cur = info.get(c.n)||{}; if (!cur.title) info.set(c.n, {...cur, title:c.title}); }
     const STP = {'In progress':'Em andamento','In review':'Em review','Test QA':'Em teste de QA','Failed QA':'Reprovada no QA','Todo':'A fazer','Backlog':'Backlog'};
-    const range = p => String(p?.sprintLabel||'').replace(/^Sprint\s*/,'');
+    const range = p => (String(p?.sprintLabel||'').match(/\d{2}(?:\/\d{2})? a \d{2}\/\d{2}/)||[''])[0];
     const blocks = projs.map(pj => {
       const pages = idx.filter(x => P[x.path]?.board?.project===pj);
       const p0 = P[pages[0].path], repo = p0.board.repo, rb = (RES?.boards||[]).find(b => b.project===pj);
@@ -457,10 +499,88 @@ ${blocks}
     if (!w){ $('msg').textContent = 'O navegador bloqueou a janela do PDF. Libere pop-ups para esta página e tente de novo.'; return; }
     w.document.open(); w.document.write(pdfHtml(which)); w.document.close();
   }
-  $('resumo').addEventListener('click', e => { const b = e.target.closest('[data-pdf]'); if (b) openPdf(b.dataset.pdf); });
+  let DST = null;
+  const ST_SHORT = {'Done':'concluída','Test QA':'em QA','Failed QA':'reprovada no QA','In review':'em review','In progress':'em andamento','Todo':'a fazer','Backlog':'backlog'};
+  const rangeOf = (a, b) => a && b ? (a.slice(5,7)===b.slice(5,7) ? `${a.slice(8,10)} a ${dm(b)}` : `${dm(a)} a ${dm(b)}`) : '';
+  function autoPoints(cards){
+    const g = new Map();
+    for (const c of cards){
+      const m = c.title.match(/^\[([^\]]+)\]/) || c.title.match(/^([^:\[]{3,32}?)(?: \d+)?:/);
+      const k = m ? m[1].trim() : 'Outras';
+      if (!g.has(k)) g.set(k, []); g.get(k).push(c);
+    }
+    return [...g.entries()].sort((a,b) => b[1].length-a[1].length).slice(0,6).map(([k, cs]) => {
+      const done = cs.filter(c => c.status==='Done').length, qa = cs.filter(c => c.status==='Test QA').length, rest = cs.length-done-qa;
+      const parts = [done&&`${done} ${done===1?'concluída':'concluídas'}`, qa&&`${qa} em QA`, rest&&`${rest} em andamento`].filter(Boolean).join(', ');
+      return {text:`${k}: ${parts}.`, refs: cs.map(c => c.n)};
+    });
+  }
+  function buildSlides(){
+    const S = [];
+    const boards = RES.boards;
+    const refChip = (cmap, repo) => n => { const c = cmap.get(n); const st = c?.status||''; return `<a class="ref" style="--c:${SC[st]||'var(--rule)'}" href="https://github.com/${esc(repo)}/issues/${esc(n)}" target="_blank" rel="noopener" title="${esc(`${c?.title||''} (${ST_SHORT[st]||''})`)}">#${esc(n)}</a>`; };
+    const ptsHtml = (pts, chip) => `<ul class="pts">${pts.map(p => { const r = p.refs||[]; return `<li>${esc(p.text)}${r.slice(0,4).map(chip).join('')}${r.length>4?`<span class="more">+${r.length-4}</span>`:''}</li>`; }).join('')}</ul><p class="rlg"><span style="--c:${SC['Done']}">concluída</span><span style="--c:${SC['Test QA']}">em teste de QA</span><span style="--c:${SC['In review']}">em review</span><span style="--c:${SC['In progress']}">em andamento</span></p>`;
+    S.push(`<span class="sk">Planning</span><h1>O que fizemos e o que vem</h1>
+      <div class="cov">${boards.map(b => { const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0;
+        return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
+          <div class="big"><div class="ok"><b>${done}</b><span>concluídas de ${c.total}</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}</div>${bar(by)}</section>`; }).join('')}</div>`);
+    for (const b of boards){
+      const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
+      const repo = c.cards[0]?.repo || '', cmap = new Map(c.cards.map(x => [x.n, x])), chip = refChip(cmap, repo);
+      const d = DST?.boards?.[b.key]?.closingId === c.id ? DST.boards[b.key] : null;
+      const short = b.name.replace(/^Planejamento\s+/,'');
+      S.push(`<span class="sk">${esc(short)}</span><h2>O que foi feito</h2><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
+        <div class="big"><div class="ok"><b>${done}</b><span>concluídas</span></div><div class="warn"><b>${qa+fqa}</b><span>em teste de QA</span></div><div><b>${open}</b><span>em andamento</span></div><div><b>${c.total}</b><span>no total</span></div></div>${bar(by)}
+        ${d?.headline ? `<p class="hl">${esc(d.headline)}</p>` : ''}${d?.points?.length ? ptsHtml(d.points, chip) : ''}`);
+      for (const [login, v] of Object.entries(c.byDev).sort((a,b) => b[1].total-a[1].total)){
+        const dd = d?.devs?.[login];
+        const pts = dd?.points?.length ? dd.points : autoPoints(c.cards.filter(x => x.devs.includes(login)));
+        const cnt = [`${v['Done']||0} ${(v['Done']||0)===1?'concluída':'concluídas'}`, (v['Test QA']||0)&&`${v['Test QA']} em QA`, (v.total-(v['Done']||0)-(v['Test QA']||0))&&`${v.total-(v['Done']||0)-(v['Test QA']||0)} em andamento`].filter(Boolean).join(' · ');
+        S.push(`<span class="sk">${esc(short)} · ${esc(itLabel(c.title))}</span>
+          <div class="dvh">${/^[A-Za-z0-9-]+$/.test(login)?`<img src="https://github.com/${login}.png?size=176" alt="">`:''}<div><h2>${esc(nameOf(login))}</h2><p>${esc(cnt)}</p></div></div>
+          ${dd?.headline ? `<p class="hl">${esc(dd.headline)}</p>` : ''}${ptsHtml(pts, chip)}
+          ${dd ? '' : '<p class="auto">Agrupado pelo título das issues. Para um texto escrito, peça ao Claude: "escreva os destaques da planning".</p>'}`);
+      }
+      const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
+      const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
+      if (sts.length){
+        const p0 = P[pages[0].path], rng = (String(p0?.sprintLabel||'').match(/\d{2}(?:\/\d{2})? a \d{2}\/\d{2}/)||[''])[0];
+        S.push(`<span class="sk">${esc(short)}</span><h2>O que vem</h2><p class="when">${esc(p0?.board?.iteration||itLabel(b.planned?.title||''))}${rng?` · ${esc(rng)}`:''}</p>
+          <div class="nx">${sts.map(({x, st}) => {
+            const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done');
+            const carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done');
+            const title = n => st.final.find(f => f.n===n)?.title || b.planned?.cards?.find(k => k.n===n)?.title || 'Issue indicada pelo dev';
+            return `<section><h3>${av(x.login)}${esc(x.dev)}</h3><p>${st.kind==='wait'?'ainda não salvou · ':''}${fresh.length} ${fresh.length===1?'nova':'novas'}${carry.length?` · ${carry.length} ${carry.length===1?'continua':'continuam'}`:''}</p>
+              <ul>${fresh.slice(0,6).map(f => `<li><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(title(f.n))}</li>`).join('')}${fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
+      }
+    }
+    return S;
+  }
+  function startShow(){
+    if (!RES) return;
+    const S = buildSlides();
+    let i = 0;
+    const el = document.createElement('div');
+    el.id = 'show'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Apresentação da planning');
+    el.innerHTML = `<div class="sl" id="slide" tabindex="-1"></div><div class="snav"><span id="scount"></span><div><button class="btn" type="button" id="sfs">Tela cheia</button><button class="btn" type="button" id="sprev" aria-label="Slide anterior">←</button><button class="btn pri" type="button" id="snext" aria-label="Próximo slide">→</button><button class="btn" type="button" id="sexit">Sair</button></div></div>`;
+    document.body.appendChild(el); document.body.classList.add('showing');
+    const go = k => { i = Math.max(0, Math.min(S.length-1, k)); $('slide').innerHTML = S[i]; $('slide').scrollTop = 0; $('scount').textContent = `${i+1} de ${S.length} · setas do teclado para navegar, Esc para sair`; $('sprev').disabled = i===0; $('snext').disabled = i===S.length-1; };
+    const exit = () => { document.removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); el.remove(); document.body.classList.remove('showing'); };
+    const key = e => {
+      if (['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(i+1); }
+      else if (['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); go(i-1); }
+      else if (e.key==='Home') go(0); else if (e.key==='End') go(S.length-1);
+      else if (e.key==='Escape' && !document.fullscreenElement) exit();
+    };
+    document.addEventListener('keydown', key);
+    $('sprev').onclick = () => go(i-1); $('snext').onclick = () => go(i+1); $('sexit').onclick = exit;
+    $('sfs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.().catch(()=>{});
+    go(0); $('slide').focus();
+  }
+  $('resumo').addEventListener('click', e => { if (e.target.closest('[data-show]')) return startShow(); const b = e.target.closest('[data-pdf]'); if (b) openPdf(b.dataset.pdf); });
   function renderResumo(){
     if (!RES){ $('resumo').innerHTML = '<p class="empty">Ainda não há foto dos boards. Peça ao Claude: "rode o tools/resumo.py do sprint-planning".</p>'; return; }
-    $('resumo').innerHTML = RES.boards.map(b => {
+    $('resumo').innerHTML = `<div class="rsact"><button class="btn pri" type="button" data-show>Apresentar</button><span>${DST ? `Destaques escritos pelo Claude em ${esc(fmt(DST.generatedAt))}.` : 'Sem destaques escritos: os slides agrupam pelo título das issues.'}</span></div>` + RES.boards.map(b => {
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const pct = c.total ? Math.round(done/c.total*100) : 0;
       const devs = Object.entries(c.byDev).sort((a,b)=>b[1].total-a[1].total);
@@ -494,6 +614,7 @@ ${blocks}
       try { RV[x.path] = (await GH.readJson(`sprints/${x.path}.review.json`)).data?.reviews || {}; } catch {}
     }));
     try { RES = (await GH.readJson('sprints/resumo.json')).data; } catch {}
+    try { DST = (await GH.readJson('sprints/destaques.json')).data; } catch {}
     render();
     if (document.body.classList.contains('rs')) renderResumo();
     $('msg').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
