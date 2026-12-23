@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel das sprints</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5a6168,#9aa8b0);--red:#e3120b;--slate:light-dark(#2e6f8e,#7cb6d1);--panel:light-dark(#e3ecf0,#182730);--panel2:light-dark(#f3f7f9,#142028);--rule:light-dark(#d5dde2,#2a3a44);--ok:light-dark(#1f6b3a,#6fd39a);--okbg:light-dark(#e4f3ea,#16301f);--warn:light-dark(#8a5a00,#f2c26b);--warnbg:light-dark(#fbf1dc,#33280f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+a{color:var(--slate)}
+button,textarea{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(3vw,16px)}
+header{background:var(--panel);padding-block:clamp(22px,3vw,36px) 22px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:4px 12px;border-radius:2px}
+h1{font-size:clamp(30px,4vw,44px);margin-top:12px}
+.sub{color:var(--mute);margin:8px 0 0;max-width:80ch}
+.kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px}
+.kpi b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:34px;line-height:1}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.warn b{color:var(--warn)}.kpi.ok b{color:var(--ok)}
+main{padding-block:28px 56px}
+section+section{margin-top:40px}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sh h2{font-size:26px}
+.sh p{margin:0;color:var(--mute);font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:18px;align-items:start}
+.card{display:flex;flex-direction:column;gap:6px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.st{font-weight:600;padding:2px 10px;border-radius:99px;background:var(--panel)}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.warn{background:var(--warnbg);color:var(--warn)}
+.emb{min-height:120px}
+.emb>p{margin:0;padding:16px;border:1px dashed var(--rule);border-radius:10px;color:var(--mute)}
+.cmd{display:grid;gap:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.chk{display:inline-flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;min-height:44px}
+label.chk input{width:18px;height:18px}
+textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:10px;background:var(--panel2);padding:14px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+.note{font-size:14px;color:var(--mute);margin:0}
+.copied{color:var(--ok);font-weight:600;font-size:14px}
+.pc{border:1px solid var(--rule);border-radius:12px;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.pc h3{font-size:20px}
+.pn{color:var(--mute);margin:0}
+.pl{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14.5px}
+.pl li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
+.pl small{color:var(--mute)}
+.pp{color:var(--warn);font-weight:500;margin:6px 0 0}
+.pg{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:break-word}
+.pa{margin:6px 0 0;font-size:14px}
+#cmdSec{padding-bottom:56px}
+</style>
+
+</head>
+<body>
+<header><div class="wrap">
+  <span class="tab" id="tab">Sprints</span>
+  <h1>Painel das sprints</h1>
+  <p class="sub">Escolhas de cada dev, lidas do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
+  <div class="kpis" aria-live="polite">
+    <div class="kpi ok"><b id="kConf">0</b><span id="kConfL">confirmadas</span></div>
+    <div class="kpi warn"><b id="kChg">0</b><span>mudaram depois de confirmar</span></div>
+    <div class="kpi"><b id="kWait">0</b><span>ainda não confirmaram</span></div>
+    <div class="kpi warn"><b id="kPend">0</b><span>trocas sem substituta</span></div>
+  </div>
+  <p class="sub" id="msg"></p>
+</div></header>
+<main class="wrap" id="main"></main>
+<section class="wrap cmd" id="cmdSec" hidden>
+  <div class="sh"><h2>Comando para o Claude</h2><p id="cmdInfo"></p></div>
+  <div class="bar">
+    <button class="btn pri" id="copy">Copiar comando</button>
+    <label class="chk"><input type="checkbox" id="onlyConf" checked> Só as sprints confirmadas</label>
+    <span class="copied" id="copied" aria-live="polite"></span>
+  </div>
+  <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
+  <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
+</section>
+<script src="config.js"></script>
+<script src="gh.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const C = window.SPRINT_CONFIG;
+  const POLL_MS = 30000;
+  const fmt = ms => new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  try { await GH.finishLogin(); } catch {}
+  if (!GH.token()) { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
+  let idx;
+  try { idx = (await GH.readJson('sprints/index.json')).data || []; }
+  catch { $('msg').textContent = 'Não consegui ler o repositório das sprints.'; return; }
+  const P = {};
+  await Promise.all(idx.map(async x => { P[x.path] = (await GH.readJson(`sprints/${x.path}.proposal.json`)).data; }));
+  const D = {};
+
+  function stateOf(x){
+    const p = P[x.path], d = D[x.path];
+    if (!p) return null;
+    const dec = d?.decisions || {}, meta = d?.meta || {};
+    const ch = n => dec[n]?.choice==='swap' ? 'swap' : 'keep';
+    const otherNum = v => String(v?.other||'').replace(/\D/g,'');
+    const swapOk = n => { const v = dec[n]||{}; return !!v.with && (v.with!=='other' || !!otherNum(v)); };
+    const all = new Map([...p.planned, ...p.reserves].map(t => [t.n, t]));
+    const final = [], pending = [];
+    let keep = 0, swap = 0, add = 0;
+    for (const t of p.planned){
+      const v = dec[t.n]||{}, note = String(v.note||'').trim();
+      if (ch(t.n)==='keep'){ keep++; final.push({n:t.n, title:t.title, how:'aceita', note}); continue; }
+      swap++;
+      if (!swapOk(t.n)){ pending.push({n:t.n, problem:'falta a substituta'}); continue; }
+      const other = v.with==='other', w = other ? +otherNum(v) : v.with;
+      final.push({n:w, title: other ? '' : (all.get(w)?.title||''), how:'troca', replaces:t.n, note, outside:other});
+    }
+    for (const t of p.reserves) if (dec[t.n]?.choice==='add'){ add++; final.push({n:t.n, title:t.title, how:'reserva', note:String(dec[t.n]?.note||'').trim()}); }
+    const ats = Object.values(dec).map(v => +v?.at || 0).concat(+meta.general?.at || 0);
+    const confirmedAt = +meta.confirmation?.confirmedAt || null, lastChangeAt = Math.max(0, ...ats) || null;
+    const kind = !confirmedAt ? 'wait' : (lastChangeAt && lastChangeAt > confirmedAt + 2000 ? 'chg' : 'conf');
+    return {p, final, pending, keep, swap, add, total: keep+swap+add+(p.carryLoad||0), confirmedAt, lastChangeAt, kind, general: String(meta.general?.text||'').trim(), carry: p.carry||[]};
+  }
+  const label = st => !st ? ['Sem proposta',''] : st.kind==='wait' ? ['Ainda não confirmou',''] : st.kind==='chg' ? [`Mudou depois de confirmar (${fmt(st.confirmedAt)})`,'warn'] : [`Confirmada em ${fmt(st.confirmedAt)}`,'ok'];
+  const how = f => f.how==='troca' ? `no lugar da #${f.replaces}${f.outside?' (indicada pelo dev, fora das reservas)':''}` : f.how==='reserva' ? 'reserva incluída' : 'aceita';
+
+  function render(){
+    const groups = [...new Set(idx.map(x => x.board))];
+    let conf=0, chg=0, wait=0, pend=0;
+    $('main').innerHTML = groups.map(g => {
+      const items = idx.filter(x => x.board===g);
+      return `<section><div class="sh"><h2>${esc(g)}</h2><p>${esc(items[0]?.sprintLabel||'')}</p></div><div class="grid">${items.map(x => {
+        const st = stateOf(x), [lbl, cls] = label(st);
+        if (st){ if (st.kind==='conf') conf++; else if (st.kind==='chg') chg++; else wait++; pend += st.pending.length; }
+        const swaps = st ? st.final.filter(f => f.how==='troca').length : 0;
+        return `<article class="pc"><div class="card-h"><h3>${esc(x.dev)}</h3><span class="st ${cls}">${esc(lbl)}</span></div>
+          ${st ? `<p class="pn">${st.total} tarefas (proposta ${st.p.capacity}) · ${swaps} ${swaps===1?'troca':'trocas'} · ${st.add} ${st.add===1?'reserva':'reservas'}</p>
+          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${esc(f.title||'Issue indicada pelo dev')}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
+          ${st.pending.length?`<p class="pp">Pendente: ${st.pending.map(v => `#${v.n} ${esc(v.problem)}`).join(', ')}</p>`:''}
+          ${st.general?`<p class="pg">${esc(st.general)}</p>`:''}` : ''}
+          <p class="pa"><a href="./?s=${encodeURIComponent(x.path)}">Abrir a página</a></p></article>`;
+      }).join('')}</div></section>`;
+    }).join('');
+    $('kConf').textContent = conf; $('kConfL').textContent = `confirmadas de ${idx.length}`; $('kChg').textContent = chg; $('kWait').textContent = wait; $('kPend').textContent = pend;
+    $('cmdSec').hidden = false;
+    buildCmd();
+  }
+
+  function buildCmd(){
+    const only = $('onlyConf').checked, L = [], skipped = [];
+    let included = 0;
+    L.push(`Preencha os boards da sprint com as escolhas dos devs abaixo.`);
+    L.push('');
+    L.push('Regras:');
+    L.push(`- A fonte da verdade são os arquivos sprints/<sprint>/<board>/<dev>.decision.json do repositório ${C.dataRepo} (gh api repos/${C.dataRepo}/contents/...). Antes de mexer em qualquer card, releia cada arquivo e confira com esta lista; se divergir, siga o arquivo e me diga o que mudou.`);
+    L.push('- Decisão ausente, choice null ou drop = tarefa aceita. choice swap com with = número (ou other + número) = troca. choice add = reserva incluída.');
+    L.push('- Para cada tarefa da sprint: adicionar a issue ao project se ainda não estiver, Iteration indicada, Status Todo e assignee do dev. Não mexer em cards de outras pessoas nem em issues fora desta lista.');
+    L.push('- Issue indicada pelo dev fora das reservas: conferir que existe, está aberta e é do repo certo antes de pôr no board.');
+    L.push('- A tarefa trocada (a que saiu) volta para o Backlog sem iteração.');
+    L.push('- Cards que continuam da sprint anterior: não mude a iteração deles sem me perguntar.');
+    L.push('- Use gh com GH_TOKEN da conta GuilhermeMoreiraAtman. No fim, me mostre o que foi feito por board e o que ficou de fora.');
+    for (const g of [...new Set(idx.map(x => x.board))]){
+      const items = idx.filter(x => x.board===g), b = P[items[0].path]?.board || {};
+      L.push('');
+      L.push(`## ${g} · Project #${b.project} (${b.repo}) · ${b.iteration} (id ${b.iterationId})`);
+      for (const x of items){
+        const st = stateOf(x), [lbl] = label(st);
+        if (!st) continue;
+        if (only && st.kind==='wait'){ skipped.push(`${x.dev} (${g})`); L.push(''); L.push(`### ${x.dev}: ainda não confirmou, fica de fora deste comando`); continue; }
+        included++;
+        L.push('');
+        L.push(`### ${x.dev} (${st.p.board?.assignee||''}) · ${lbl} · arquivo sprints/${x.path}.decision.json`);
+        L.push(`${st.total} tarefas (proposta ${st.p.capacity}).`);
+        for (const f of st.final) L.push(`- #${f.n} ${how(f)}${f.title?` · ${f.title}`:''}${f.note?` · comentário: ${f.note}`:''}`);
+        for (const v of st.pending) L.push(`- PENDENTE: #${v.n} ${v.problem}; não mexa nela e me avise.`);
+        if (st.carry.length) L.push(`Continuam da sprint anterior: ${st.carry.map(c => `#${c.n} (${c.status})`).join(', ')}.`);
+        if (st.general) L.push(`Comentário geral do dev: ${st.general}`);
+      }
+    }
+    $('cmd').value = L.join('\n');
+    $('cmdInfo').textContent = only ? (skipped.length ? `${included} de ${idx.length} entram; fora: ${skipped.join(', ')}` : `As ${idx.length} sprints entram`) : 'Todas as sprints entram, inclusive as não confirmadas';
+  }
+  $('onlyConf').addEventListener('change', buildCmd);
+  $('copy').addEventListener('click', async () => {
+    const t = $('cmd'); let ok = false;
+    try { await navigator.clipboard.writeText(t.value); ok = true; } catch {}
+    if (!ok){ t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch {} }
+    $('copied').textContent = ok ? 'Copiado' : 'Selecionei o texto: copie com Cmd+C';
+    setTimeout(() => { $('copied').textContent = ''; }, 4000);
+  });
+
+  async function refresh(){
+    await Promise.all(idx.map(async x => { try { D[x.path] = (await GH.readJson(`sprints/${x.path}.decision.json`)).data; } catch {} }));
+    render();
+  }
+  await refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, POLL_MS);
+})();
+</script>
+</body>
+</html>

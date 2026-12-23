@@ -1,0 +1,119 @@
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const SLUG = /^\d{4}-\d{2}-\d{2}\/[a-z0-9-]+\/[a-z0-9-]+$/;
+  const SAVE_DEBOUNCE_MS = 1200;
+  const root = document.documentElement;
+
+  const gate = (msg, { button = false, list = '' } = {}) => {
+    $('gateMsg').innerHTML = msg;
+    $('gateBtn').hidden = !button;
+    $('gateList').innerHTML = list;
+  };
+
+  try {
+    await GH.finishLogin();
+  } catch (e) {
+    gate(`Não consegui concluir o login (${esc(e.message)}). Tente de novo.`, { button: true });
+    $('gateBtn').onclick = GH.login;
+    return;
+  }
+  $('gateBtn').onclick = GH.login;
+  if (!GH.token()) return gate('Entre com a sua conta do GitHub para ver a sua sprint.', { button: true });
+
+  let user;
+  try {
+    user = await GH.me();
+  } catch {
+    return gate('Sua sessão expirou. Entre de novo.', { button: true });
+  }
+
+  const s = new URLSearchParams(location.search).get('s');
+  if (!s || !SLUG.test(s)) return showList(user);
+
+  let proposal;
+  try {
+    proposal = (await GH.readJson(`sprints/${s}.proposal.json`)).data;
+  } catch (e) {
+    return gate(e.status === 404 || e.status === 403
+      ? 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.'
+      : 'Não consegui ler a proposta. Recarregue a página.');
+  }
+  if (!proposal) return gate('Essa sprint não existe. <a href="./">Ver as sprints</a>.');
+
+  const file = `sprints/${s}.decision.json`;
+  const state = { decisions: {}, meta: {} };
+  let sha = null;
+  try {
+    const cur = await GH.readJson(file);
+    sha = cur.sha;
+    if (cur.data) { state.decisions = cur.data.decisions || {}; state.meta = cur.data.meta || {}; }
+  } catch {
+    return gate('Não consegui ler as suas escolhas. Recarregue a página.');
+  }
+
+  let timer = null, waiters = [], writing = Promise.resolve(), confirmPending = false;
+  const doc = () => ({ sprint: s, dev: proposal.dev, login: proposal.board?.assignee || null, updatedAt: new Date().toISOString(), by: user.login, decisions: state.decisions, meta: state.meta });
+  async function flushNow() {
+    const ws = waiters; waiters = [];
+    const message = confirmPending ? `${proposal.dev}: confirma a sprint` : `${proposal.dev}: atualiza escolhas`;
+    confirmPending = false;
+    writing = writing.then(async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const r = await GH.writeJson(file, doc(), sha, message);
+        if (!r.conflict) { sha = r.sha; return; }
+        sha = (await GH.readJson(file)).sha;
+      }
+      throw new Error('conflict');
+    });
+    try { await writing; ws.forEach((w) => w.ok()); } catch (e) { writing = Promise.resolve(); ws.forEach((w) => w.fail(e)); }
+  }
+  const schedule = (immediate) => new Promise((ok, fail) => {
+    waiters.push({ ok, fail });
+    clearTimeout(timer);
+    timer = setTimeout(flushNow, immediate ? 0 : SAVE_DEBOUNCE_MS);
+  });
+  const snap = (name) => ({ docs: Object.entries(state[name]).map(([id, v]) => ({ id, data: () => v })) });
+  const db = {
+    collection: (name) => ({ onSnapshot(cb) { setTimeout(() => cb(snap(name)), 0); return () => {}; } }),
+    doc: (path) => {
+      const [c, id] = path.split('/');
+      return {
+        set: (data) => {
+          if (!state[c]) state[c] = {};
+          state[c][id] = data;
+          const isConfirm = c === 'meta' && id === 'confirmation';
+          if (isConfirm) confirmPending = true;
+          return schedule(isConfirm);
+        },
+      };
+    },
+  };
+  window.addEventListener('beforeunload', (e) => { if (waiters.length) { e.preventDefault(); e.returnValue = ''; } });
+
+  window.claude = { use: async (name) => (name === 'db' ? db : name === 'user' ? { id: async () => user.login } : null) };
+  document.title = proposal.title || 'Sprint';
+  $('plan').textContent = JSON.stringify(proposal).replace(/</g, '\\u003c');
+  const main = document.createElement('script');
+  main.textContent = $('main').textContent;
+  document.body.appendChild(main);
+  $('who').textContent = user.login;
+  root.classList.remove('booting');
+
+  async function showList(u) {
+    let idx;
+    try { idx = (await GH.readJson('sprints/index.json')).data || []; }
+    catch (e) {
+      return gate(e.status === 404 || e.status === 403
+        ? 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.'
+        : 'Não consegui ler a lista de sprints. Recarregue a página.');
+    }
+    const mine = idx.filter((x) => x.login === u.login), rest = idx.filter((x) => x.login !== u.login);
+    const li = (x) => `<li><a href="?s=${encodeURIComponent(x.path)}">${esc(x.title)}</a><small>${esc(x.board)} · ${esc(x.sprintLabel)}</small></li>`;
+    gate(`Olá, ${esc(u.login)}.`, {
+      list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
+        ${rest.length ? `<h2>Outras</h2><ul>${rest.map(li).join('')}</ul>` : ''}
+        <p><a href="painel.html">Painel das sprints</a></p>`,
+    });
+  }
+})();
