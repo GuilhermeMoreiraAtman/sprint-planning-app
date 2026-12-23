@@ -123,6 +123,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
     <div class="kpi"><b id="kWait">0</b><span>ainda não salvaram</span></div>
     <div class="kpi warn"><b id="kPend">0</b><span>trocas sem substituta</span></div>
     <div class="kpi"><b id="kNew">0</b><span>tarefas novas dos devs</span></div>
+    <div class="kpi warn"><b id="kFlag">0</b><span>sinais de bloqueio ou dúvida</span></div>
     <div class="kpi warn"><b id="kRev">0</b><span>novas sem revisão ou inviáveis</span></div>
   </div>
   <div class="tabs" role="tablist"><button role="tab" id="tabConf" aria-selected="true">Confirmações</button><button role="tab" id="tabRes" aria-selected="false">Resumo da planning</button></div>
@@ -148,8 +149,8 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
   <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
 </section>
-<script src="config.js?v=202612231120"></script>
-<script src="gh.js?v=202612231120"></script>
+<script src="config.js?v=202612231208"></script>
+<script src="gh.js?v=202612231208"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -228,24 +229,37 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
       for (const f of r.final) if (!was.has(f.n)) f.changed = true;
       removed = before.filter(f => !now.has(f.n));
     }
-    return {p, ...r, removed, prevAt: +cf.prevAt || null, total: r.keep+r.swap+r.add+(p.carryLoad||0), confirmedAt, lastChangeAt, kind,
+    const order = (hasSnap ? cf.order : meta.order?.list) || [];
+    const pos = n => { const i = order.map(Number).indexOf(+n); return i < 0 ? 1e6 : i; };
+    r.final = r.final.map((f, i) => ({...f, i})).sort((a, b) => (pos(a.n) - pos(b.n)) || (a.i - b.i));
+    const fl = {};
+    for (const [n, f] of Object.entries((hasSnap ? cf.flags : d?.flags) || {})) if (f && f.kind) fl[n] = {kind: f.kind, text: String(f.text||'').trim()};
+    const rt = {};
+    for (const [n, v] of Object.entries(d?.retro || {})) if (v && v.fit) rt[n] = v.fit;
+    return {p, ...r, removed, flags: fl, retro: rt, ordered: order.length > 0, prevAt: +cf.prevAt || null, total: r.keep+r.swap+r.add+(p.carryLoad||0), confirmedAt, lastChangeAt, kind,
       general: hasSnap ? String(cf.general||'').trim() : liveGeneral, carry: p.carry||[]};
   }
+  const FL = {decisao:'Preciso de decisão', depende:'Depende de alguém', duvida:'Tenho uma dúvida'};
+  const flagTxt = f => `${FL[f.kind]||f.kind}${f.text?': '+f.text:''}`;
+  const RTL = {maior:'maior', igual:'do tamanho', menor:'menor'};
   const label = st => !st ? ['Sem proposta',''] : st.kind==='wait' ? ['Ainda não salvou (rascunho)',''] : st.kind==='chg' ? [`Rascunho não salvo; vale a de ${fmt(st.confirmedAt)}`,'warn'] : [`Salva em ${fmt(st.confirmedAt)}`,'ok'];
   const how = f => f.how==='troca' ? `no lugar da #${f.replaces}${f.outside?' (indicada pelo dev, fora das reservas)':''}` : f.how==='reserva' ? 'reserva incluída' : 'aceita';
 
   function render(){
     const groups = [...new Set(idx.map(x => x.board))];
-    let conf=0, chg=0, wait=0, pend=0;
+    let conf=0, chg=0, wait=0, pend=0, flg=0;
     $('main').innerHTML = groups.map(g => {
       const items = idx.filter(x => x.board===g);
       return `<section><div class="sh"><h2>${esc(g)}</h2><p>${esc(items[0]?.sprintLabel||'')}</p></div><div class="grid">${items.map(x => {
         const st = stateOf(x), [lbl, cls] = label(st);
-        if (st){ if (st.kind==='conf') conf++; else if (st.kind==='chg') chg++; else wait++; pend += st.pending.length; }
+        if (st){ if (st.kind==='conf') conf++; else if (st.kind==='chg') chg++; else wait++; pend += st.pending.length; flg += Object.keys(st.flags).length; }
         const swaps = st ? st.final.filter(f => f.how==='troca').length : 0;
         return `<article class="pc"><div class="card-h"><h3 class="devh">${av(x.login, true)}${esc(x.dev)}</h3><span class="st ${cls}">${esc(lbl)}</span></div>
           ${st ? `<p class="pn">${st.total} tarefas (proposta ${st.p.capacity}) · ${swaps} ${swaps===1?'troca':'trocas'} · ${st.add} ${st.add===1?'reserva':'reservas'}</p>
-          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${f.isNew?'<span class="new">nova</span> ':''}${f.changed?'<span class="rv warn">entrou no último salvamento</span> ':''}${esc(f.title||RV[x.path]?.[f.n]?.title||'Issue indicada pelo dev')}${f.isNew?` ${rvChip(reviewOf(x.path,f.n))}`:''}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
+          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${f.isNew?'<span class="new">nova</span> ':''}${f.changed?'<span class="rv warn">entrou no último salvamento</span> ':''}${st.flags[f.n]?`<span class="rv warn">⚑ ${esc(flagTxt(st.flags[f.n]))}</span> `:''}${st.retro[f.n]?`<span class="rv">retro: ${esc(RTL[st.retro[f.n]])}</span> `:''}${esc(f.title||RV[x.path]?.[f.n]?.title||'Issue indicada pelo dev')}${f.isNew?` ${rvChip(reviewOf(x.path,f.n))}`:''}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
+          ${st.ordered?'<p class="pn" style="font-size:13.5px">Na ordem de ataque do dev.</p>':''}
+          ${Object.keys(st.flags).filter(n => !st.final.some(f => String(f.n)===n)).map(n => `<p class="pp">⚑ #${esc(n)}: ${esc(flagTxt(st.flags[n]))}</p>`).join('')}
+          ${Object.keys(st.retro).length?`<p class="pn" style="font-size:13.5px">Retro: ${['maior','igual','menor'].map(k => `${Object.values(st.retro).filter(v => v===k).length} ${RTL[k]}`).join(' · ')}</p>`:''}
           ${st.removed.length?`<p class="pp">Saíram no último salvamento: ${st.removed.map(f => `#${esc(f.n)}`).join(', ')}</p>`:''}
           ${st.prevAt?`<p class="pn" style="font-size:13.5px">Salvamento anterior: ${fmt(st.prevAt)}</p>`:''}
           ${st.kind==='wait'?'<p class="pn" style="font-size:13.5px">Lista do rascunho: ainda não vale.</p>':''}
@@ -255,7 +269,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
       }).join('')}</div></section>`;
     }).join('');
     renderNew();
-    $('kConf').textContent = conf; $('kConfL').textContent = `salvas de ${idx.length}`; $('kChg').textContent = chg; $('kWait').textContent = wait; $('kPend').textContent = pend;
+    $('kConf').textContent = conf; $('kConfL').textContent = `salvas de ${idx.length}`; $('kChg').textContent = chg; $('kWait').textContent = wait; $('kPend').textContent = pend; $('kFlag').textContent = flg;
     $('cmdSec').hidden = false;
     buildCmd();
   }
@@ -321,6 +335,8 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
         L.push(`### ${x.dev} (${st.p.board?.assignee||''}) · ${lbl} · arquivo sprints/${x.path}.decision.json`);
         L.push(`${st.total} tarefas (proposta ${st.p.capacity}).`);
         for (const f of st.final){ const r = f.isNew ? reviewOf(x.path, f.n) : null; L.push(`- #${f.n} ${how(f)}${f.title?` · ${f.title}`:''}${f.note?` · comentário: ${f.note}`:''}${r ? ` · NOVA, ${!r.done ? 'sem revisão' : viable(r) ? 'revisada e viável' : 'revisada: ' + (r.verdict||'')}` : ''}`); }
+        if (st.ordered) L.push(`Ordem de ataque do dev: ${st.final.map(f => '#'+f.n).join(', ')}. No board, posicione os cards dele nessa ordem (updateProjectV2ItemPosition).`);
+        for (const [n, f] of Object.entries(st.flags)) L.push(`- SINAL na #${n}: ${flagTxt(f)}. Não bloqueia o board; me mostre no fim.`);
         for (const f of st.removed) L.push(`- #${f.n} SAIU no último salvamento: se já estiver na iteração, tire da iteração e volte para Backlog.`);
         for (const v of st.pending) L.push(`- PENDENTE: #${v.n} ${v.problem}; não mexa nela e me avise.`);
         if (st.carry.length) L.push(`Continuam da sprint anterior: ${st.carry.map(c => `#${c.n} (${c.status})`).join(', ')}.`);

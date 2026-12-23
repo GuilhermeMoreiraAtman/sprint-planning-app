@@ -43,6 +43,18 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .av{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:8px;background:var(--panel);object-fit:cover}
 .av.lg{width:36px;height:36px}
 #who{display:inline-flex;align-items:center}
+.nowb{margin:10px 0 18px}
+.nowh{margin:0;color:var(--ink)!important;font-size:15px}
+.nowc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.gate-in ul.nowl li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:10px 12px}
+.gate-in ul.nowl li span{display:flex;flex-direction:column;gap:4px}
+.stt{display:inline-block;width:fit-content;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--panel);color:var(--ink)}
+.st-Done{background:var(--okbg);color:var(--ok)}
+.st-TestQA{background:var(--warnbg);color:var(--warn)}
+.st-FailedQA{background:var(--red);color:#fff}
+.st-Inreview,.st-Inprogress{background:var(--panel);color:var(--slate)}
+.nowu{font-size:13px}
+.nowd summary{cursor:pointer;font-weight:600;min-height:36px;color:var(--ink)}
 .gate-out{margin-top:8px;border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px;font:inherit}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}""")
 rep('<body>\n', """<body>

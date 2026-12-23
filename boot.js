@@ -65,21 +65,21 @@
   if (user.login !== owner && proposal.board?.assignee !== user.login) return gate('Essa sprint é de outra pessoa. <a href="./">Ver as suas sprints</a>.');
 
   const file = `sprints/${s}.decision.json`;
-  const state = { decisions: {}, meta: {} };
+  const state = { decisions: {}, meta: {}, flags: {}, retro: {} };
   let sha = null;
   try {
     const cur = await GH.readJson(file);
     sha = cur.sha;
-    if (cur.data) { state.decisions = cur.data.decisions || {}; state.meta = cur.data.meta || {}; }
+    if (cur.data) for (const k of Object.keys(state)) state[k] = cur.data[k] || {};
   } catch {
     return gate('Não consegui ler as suas escolhas. Recarregue a página.');
   }
 
   let timer = null, waiters = [], writing = Promise.resolve(), confirmPending = false;
-  const doc = () => ({ sprint: s, dev: proposal.dev, login: proposal.board?.assignee || null, updatedAt: new Date().toISOString(), by: user.login, decisions: state.decisions, meta: state.meta });
+  const doc = () => ({ sprint: s, dev: proposal.dev, login: proposal.board?.assignee || null, updatedAt: new Date().toISOString(), by: user.login, decisions: state.decisions, meta: state.meta, flags: state.flags, retro: state.retro });
   async function flushNow() {
     const ws = waiters; waiters = [];
-    const message = confirmPending ? `${proposal.dev}: salva a sprint` : `${proposal.dev}: rascunho`;
+    const message = confirmPending ? `${proposal.dev}: salva a sprint` : `${proposal.dev}: atualiza`;
     confirmPending = false;
     writing = writing.then(async () => {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -125,7 +125,7 @@
 
   window.claude = { use: async (name) => (name === 'db' ? db : name === 'user' ? { id: async () => user.login } : null) };
   document.title = proposal.title || 'Sprint';
-  $('plan').textContent = JSON.stringify(proposal).replace(/</g, '\\u003c');
+  $('plan').textContent = JSON.stringify({ ...proposal, start: s.slice(0, 10) }).replace(/</g, '\\u003c');
   const main = document.createElement('script');
   main.textContent = $('main').textContent;
   document.body.appendChild(main);
@@ -146,8 +146,23 @@
       : 'Você ainda não tem acesso ao repositório das sprints. Aceite o convite que chegou por e-mail do GitHub e recarregue.');
     const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
     const li = (x) => `<li><a href="?s=${encodeURIComponent(x.path)}">${esc(x.title)}</a><small>${esc(x.board)} · ${esc(x.sprintLabel)}</small></li>`;
+    let now = null;
+    try { now = (await GH.readJson('sprints/andamento.json')).data; } catch {}
+    const ST = ['Failed QA', 'In progress', 'In review', 'Todo', 'Backlog', 'Test QA', 'Done'];
+    const SL = { 'Done': 'Concluída', 'Test QA': 'Em teste de QA', 'Failed QA': 'Reprovada no QA', 'In review': 'Em review', 'In progress': 'Em andamento', 'Todo': 'A fazer', 'Backlog': 'Backlog' };
+    const itLabel = (t) => (/^Iteration (\d+)$/.test(t || '') ? `${t} / Sprint ${t.split(' ')[1]}` : t || '');
+    const boards = (now?.boards || []).map((b) => ({ b, cards: (b.closing?.cards || []).filter((c) => c.devs.includes(u.login)).sort((x, y) => ST.indexOf(x.status) - ST.indexOf(y.status)) })).filter((x) => x.cards.length);
+    const nowHtml = !boards.length ? '' : `<h2>Em andamento agora</h2>${boards.map(({ b, cards }) => {
+      const cnt = ST.map((k) => [k, cards.filter((c) => c.status === k).length]).filter(([, v]) => v);
+      return `<div class="nowb"><p class="nowh"><b>${esc(b.name)}</b> · ${esc(itLabel(b.closing.title))}</p>
+        <p class="nowc">${cnt.map(([k, v]) => `<span class="stt st-${k.replace(/\s/g, '')}">${esc(SL[k] || k)} ${v}</span>`).join('')}</p>
+        ${(() => { const card = (c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">#${esc(c.n)}</a><span>${esc(c.title)}<small class="stt st-${c.status.replace(/\s/g, '')}">${esc(SL[c.status] || c.status)}</small></span></li>`;
+          const open = cards.filter((c) => c.status !== 'Done'), done = cards.filter((c) => c.status === 'Done');
+          return `${open.length ? `<ul class="nowl">${open.map(card).join('')}</ul>` : '<p>Nada pendente nesta sprint.</p>'}${done.length ? `<details class="nowd"><summary>Concluídas (${done.length})</summary><ul class="nowl">${done.map(card).join('')}</ul></details>` : ''}`; })()}</div>`;
+    }).join('')}<p class="nowu">Foto do board de ${new Date(now.generatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}; atualiza nos dias úteis às 8 h, 11 h, 14 h e 17 h.</p>`;
     gate(`<img class="av lg" src="https://github.com/${encodeURIComponent(u.login)}.png?size=72" alt="" width="36" height="36">Olá, ${esc(u.login)}.`, {
       list: `${mine.length ? `<h2>Suas sprints</h2><ul>${mine.map(li).join('')}</ul>` : '<p>Nenhuma sprint com o seu usuário.</p>'}
+        ${nowHtml}
         ${rest.length ? `<h2>Outras</h2><ul>${rest.map(li).join('')}</ul>` : ''}
         ${u.login === owner ? '<p><a href="painel.html">Painel das sprints</a></p>' : ''}
         <button type="button" class="gate-out" id="gateOut">Sair (${esc(u.login)})</button>`,

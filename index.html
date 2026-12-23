@@ -132,6 +132,32 @@ aside{position:sticky;top:16px;display:flex;flex-direction:column;gap:16px}
 .final li span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .final .tg{font-size:12px;color:var(--mute);display:block;white-space:normal}
 .final li.pend button{all:unset;cursor:pointer;color:var(--warn);text-decoration:underline}
+.final li.fi{grid-template-columns:50px minmax(0,1fr) auto;align-items:start}
+.final li.fi .ft{white-space:normal;overflow:visible}
+.final li.fi .ft span{white-space:normal}
+.final li.fi .ftt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.fa{display:flex;gap:2px}
+.fa button{border:1px solid transparent;background:none;color:var(--mute);border-radius:6px;min-width:28px;min-height:28px;cursor:pointer;font-size:14px;line-height:1;padding:0 4px}
+.fa button:hover{border-color:var(--rule);color:var(--ink)}
+.fa button:disabled{opacity:.3;cursor:default}
+.fa button.on{color:var(--warn);border-color:var(--warn)}
+.flg{display:inline-block;margin-top:3px;font-size:12px;font-weight:600;color:var(--warn);white-space:normal}
+.fed{grid-column:1/-1;display:grid;gap:6px;padding:8px;border-radius:8px;background:var(--panel2);border:1px solid var(--rule)}
+.fed select,.fed input{font:inherit;font-size:14px;color:inherit;background-color:var(--bg);border:1px solid var(--rule);border-radius:6px;min-height:36px;padding:0 10px;width:100%}
+.fed select{-webkit-appearance:none;appearance:none;padding-right:34px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.fed select:focus-visible,.fed input:focus-visible{outline:2px solid var(--slate);outline-offset:1px}
+.fed .row2{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.fed button{all:unset;cursor:pointer;color:var(--slate);text-decoration:underline;font-size:13px}
+.ordh{font-size:12.5px;color:var(--mute);margin:10px 0 0}
+.retro{display:grid;gap:8px}
+.rr{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--rule);border-radius:10px}
+.rr .rt2{font-size:14.5px}
+.rr .rt2 .tg{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.seg3{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg3 button{border:0;background:var(--bg);color:var(--ink);min-height:36px;padding:0 12px;cursor:pointer;font:inherit;font-size:13.5px}
+.seg3 button+button{border-left:1px solid var(--rule)}
+.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+@media(max-width:640px){.rr{grid-template-columns:52px minmax(0,1fr)}.rr .seg3{grid-column:1/-1}}
 .box .btn.pri{width:100%;margin-top:14px}
 .done{background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;margin-top:12px;font-weight:500;font-size:14px}
 .done.draft{background:var(--warnbg);color:var(--warn)}
@@ -202,6 +228,18 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .av{width:24px;height:24px;border-radius:50%;vertical-align:middle;margin-right:8px;background:var(--panel);object-fit:cover}
 .av.lg{width:36px;height:36px}
 #who{display:inline-flex;align-items:center}
+.nowb{margin:10px 0 18px}
+.nowh{margin:0;color:var(--ink)!important;font-size:15px}
+.nowc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.gate-in ul.nowl li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:10px 12px}
+.gate-in ul.nowl li span{display:flex;flex-direction:column;gap:4px}
+.stt{display:inline-block;width:fit-content;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--panel);color:var(--ink)}
+.st-Done{background:var(--okbg);color:var(--ok)}
+.st-TestQA{background:var(--warnbg);color:var(--warn)}
+.st-FailedQA{background:var(--red);color:#fff}
+.st-Inreview,.st-Inprogress{background:var(--panel);color:var(--slate)}
+.nowu{font-size:13px}
+.nowd summary{cursor:pointer;font-weight:600;min-height:36px;color:var(--ink)}
 .gate-out{margin-top:8px;border:0;background:none;color:var(--slate);cursor:pointer;text-decoration:underline;padding:0;min-height:40px;font:inherit}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}*{scroll-behavior:auto!important;transition:none!important}.row.flash{animation:none;box-shadow:inset 0 0 0 3px var(--slate)}}
 </style>
@@ -248,6 +286,11 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
       <textarea id="general" aria-label="Comentário geral sobre a sprint"></textarea>
       <p class="capl" id="generalState"></p>
     </section>
+    <section id="retroSec" hidden>
+      <div class="sh"><h2>Retro da sprint</h2></div>
+      <p class="lead">Como cada tarefa foi em relação ao tamanho estimado? Isso calibra as estimativas das próximas sprints. Grava na hora, sem precisar salvar.</p>
+      <div class="retro" id="retro"></div>
+    </section>
     <p class="foot" id="foot"></p>
   </main>
   <aside>
@@ -262,6 +305,7 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
         <span><b id="pSwap">0</b>trocas</span>
         <span><b id="pAdd">0</b>reservas</span>
       </div>
+      <p class="ordh">Ordem de ataque: use ↑ ↓. ⚑ sinaliza bloqueio ou dúvida; ✦ copia o pedido para começar no Claude Code.</p>
       <ul class="final" id="final"></ul>
       <p class="probs" id="probs" hidden></p>
       <button class="btn pri" id="confirmBtn">Salvar minha sprint</button>
@@ -282,7 +326,7 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><div>
   <div class="sh2"><button class="back" id="sheetBack">‹ Voltar à lista</button><h2 id="sheetT"></h2></div>
   <div class="md" id="sheetMd"></div>
-  <div class="sf"><a id="sheetN" href="#" target="_blank" rel="noopener">Abrir no GitHub</a><button class="btn pri" id="sheetX">Fechar</button></div>
+  <div class="sf"><a id="sheetN" href="#" target="_blank" rel="noopener">Abrir no GitHub</a><span style="display:flex;gap:8px"><button class="btn" id="sheetC">Começar com o Claude</button><button class="btn pri" id="sheetX">Fechar</button></span></div>
 </div></div>
 
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
@@ -313,12 +357,18 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const all = new Map([...P.planned, ...P.reserves].map(t => [t.n, t]));
 const dec = {};
 let meta = {};
+let ord = [];
+const flags = {}, retro = {}, flagOpen = new Set();
+const FLAGS = {decisao:'Preciso de decisão', depende:'Depende de alguém', duvida:'Tenho uma dúvida'};
+const flagsNow = () => { const o = {}; for (const [n, f] of Object.entries(flags)) if (f && f.kind) o[n] = {kind:f.kind, text:String(f.text||'').trim()}; return o; };
+const flagsKey = o => JSON.stringify(Object.keys(o||{}).sort().map(k => [k, o[k].kind, String(o[k].text||'').trim()]));
 const snapOf = () => { const o = {}; for (const [n, v] of Object.entries(dec)) { if (!v) continue; const e = {choice:v.choice??null, with:v.with??null, other:String(v.other??''), note:String(v.note??'').trim()}; if (e.choice || e.note) o[n] = e; } return o; };
 const snapKey = o => JSON.stringify(Object.keys(o||{}).sort().map(k => [k, o[k].choice, o[k].with, o[k].choice==='swap'&&o[k].with==='other'?String(o[k].other).replace(/\D/g,''):'', o[k].note]));
 const generalNow = () => String(document.getElementById('general')?.value||'').trim();
 function dirty(){
-  if (!meta.confirmedAt) return Object.keys(snapOf()).length > 0 || !!generalNow();
-  if (meta.snapshot) return snapKey(snapOf()) !== snapKey(meta.snapshot) || generalNow() !== String(meta.general||'').trim();
+  if (!meta.confirmedAt) return Object.keys(snapOf()).length > 0 || !!generalNow() || ord.length > 0 || Object.keys(flagsNow()).length > 0;
+  if (meta.snapshot) return snapKey(snapOf()) !== snapKey(meta.snapshot) || generalNow() !== String(meta.general||'').trim()
+    || JSON.stringify(ord) !== JSON.stringify(meta.order||[]) || flagsKey(flagsNow()) !== flagsKey(meta.flags||{});
   return !!(lastAt && lastAt > meta.confirmedAt + 2000);
 }
 let db = null, me = null, live = false, lastAt = 0, embedApi = null, sumMode = false;
@@ -444,19 +494,75 @@ function counts(){
 }
 function problems(){ return P.planned.map(t => [t, problem(t)]).filter(x => x[1]);
 }
-function finalList(){
+function finalItems(){
   const L = [];
-  for (const c of P.carry) if (/^In progress/.test(c.status)) L.push(['#'+c.n, c.title, 'em andamento']);
+  for (const c of P.carry) if (/^In progress/.test(c.status)) L.push({n:c.n, title:c.title, tag:'em andamento'});
   for (const t of P.planned){
     const d = dec[t.n]||{}, c = ch(t.n);
-    if (c==='keep') L.push(['#'+t.n, t.title, 'aceita']);
-    else if (c==='swap' && d.with && d.with!=='other') L.push(['#'+d.with, all.get(d.with)?.title||'', `no lugar da #${t.n}`]);
-    else if (c==='swap' && d.with==='other' && otherNum(d)) L.push(['#'+otherNum(d), 'Issue indicada por você', `no lugar da #${t.n}`]);
+    if (c==='keep') L.push({n:t.n, title:t.title, tag:'aceita'});
+    else if (c==='swap' && d.with && d.with!=='other') L.push({n:d.with, title:all.get(d.with)?.title||'', tag:`no lugar da #${t.n}`});
+    else if (c==='swap' && d.with==='other' && otherNum(d)) L.push({n:+otherNum(d), title:'Issue indicada por você', tag:`no lugar da #${t.n}`});
   }
-  for (const t of P.reserves) if (dec[t.n]?.choice==='add') L.push(['#'+t.n, t.title, 'reserva incluída']);
+  for (const t of P.reserves) if (dec[t.n]?.choice==='add') L.push({n:t.n, title:t.title, tag:'reserva incluída'});
+  const pos = n => { const i = ord.indexOf(n); return i < 0 ? 1e6 : i; };
+  return L.map((x, i) => ({...x, i})).sort((x, y) => (pos(x.n) - pos(y.n)) || (x.i - y.i));
+}
+function finalList(){
+  const L = finalItems(), last = L.length - 1;
   const pend = problems();
-  return L.map(([n,ti,tg]) => `<li><b>${esc(n)}</b><span title="${esc(ti)}">${esc(ti)}<span class="tg">${esc(tg)}</span></span></li>`).join('')
+  return L.map((x, i) => {
+    const f = flags[x.n];
+    const ed = flagOpen.has(x.n) ? `<div class="fed"><select data-act="flagkind" data-n="${x.n}" aria-label="Tipo de sinal da #${x.n}">${Object.entries(FLAGS).map(([k,v]) => `<option value="${k}" ${f?.kind===k?'selected':''}>${esc(v)}</option>`).join('')}</select>
+      <input data-act="flagtext" data-n="${x.n}" id="ft${x.n}" placeholder="O que falta, de quem depende" value="${esc(f?.text||'')}" aria-label="Detalhe do sinal da #${x.n}">
+      <div class="row2"><button data-act="unflag" data-n="${x.n}">Tirar o sinal</button><button data-act="flagdone" data-n="${x.n}">Fechar</button></div></div>` : '';
+    return `<li class="fi"><b>#${esc(x.n)}</b><span class="ft"><span class="ftt" title="${esc(x.title)}">${esc(x.title)}</span><span class="tg">${esc(x.tag)}</span>${f?.kind?`<span class="flg">⚑ ${esc(FLAGS[f.kind])}${f.text?': '+esc(f.text):''}</span>`:''}</span>
+      <span class="fa"><button data-act="up" data-n="${x.n}" ${i===0?'disabled':''} aria-label="Subir a #${x.n}">↑</button><button data-act="down" data-n="${x.n}" ${i===last?'disabled':''} aria-label="Descer a #${x.n}">↓</button><button data-act="flag" data-n="${x.n}" class="${f?.kind?'on':''}" aria-label="Sinalizar bloqueio ou dúvida na #${x.n}" aria-expanded="${flagOpen.has(x.n)}">⚑</button><button data-act="claude" data-n="${x.n}" aria-label="Copiar pedido para começar a #${x.n} no Claude Code">✦</button></span>${ed}</li>`;
+  }).join('')
     + pend.map(([t,pr]) => `<li class="pend"><b>#${t.n}</b><span><button data-act="goto" data-n="${t.n}">${esc(pr)}</button><span class="tg">${esc(t.title)}</span></span></li>`).join('');
+}
+function claudePrompt(n){
+  const t = all.get(n), c = P.carry.find(x => x.n===n), repo = P.board?.repo || '';
+  const title = t?.title || c?.title || '';
+  const url = t?.url || c?.url || (repo ? `https://github.com/${repo}/issues/${n}` : '');
+  const L = [`Vou trabalhar na issue #${n} do repositório ${repo}${title?': '+title:''}`, url, '',
+    'Antes de editar qualquer arquivo:',
+    `1. Leia a issue completa, com os comentários e o apêndice da revisão: gh issue view ${n} -R ${repo} --comments`,
+    '2. Siga o CLAUDE.md do repositório e as specs que a issue citar.',
+    '3. Me mostre o plano (arquivos que vai mexer e como vai testar) e espere o meu ok.'];
+  const ctx = [];
+  if (t?.size) ctx.push(`- Tamanho estimado: ${SZ[t.size]||t.size}`);
+  if (t?.services?.length) ctx.push(`- Serviços: ${t.services.join(', ')}`);
+  if (t?.summary) ctx.push(`- Resumo: ${t.summary}`);
+  if (t?.risk) ctx.push(`- Risco: ${t.risk}`);
+  if (c) ctx.push(`- Continua da sprint anterior (${c.status})${c.note?': '+c.note:''}`);
+  const f = flags[n]; if (f?.kind) ctx.push(`- Sinal meu: ${FLAGS[f.kind]}${f.text?': '+f.text:''}`);
+  if (ctx.length) L.push('', 'Contexto do planejamento:', ...ctx);
+  return L.join('\n');
+}
+async function copyClaude(n){
+  const text = claudePrompt(n); let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  window.sprintStatus?.(ok ? 'ok' : 'err', ok ? `Pedido da #${n} copiado: cole no Claude Code` : 'Não consegui copiar. Tente de novo.', 4000);
+}
+function moveOrd(n, dir){
+  const L = finalItems().map(x => x.n), i = L.indexOf(n), j = i + dir;
+  if (i < 0 || j < 0 || j >= L.length) return;
+  [L[i], L[j]] = [L[j], L[i]];
+  ord = L; save('meta/order', {list: ord}); summary();
+  document.querySelector(`#final [data-act="${dir<0?'up':'down'}"][data-n="${n}"]:not([disabled])`)?.focus() || document.querySelector(`#final [data-act="${dir<0?'down':'up'}"][data-n="${n}"]`)?.focus();
+}
+const setFlag = (n, patch) => { flags[n] = {...(flags[n]||{kind:'decisao', text:''}), ...patch}; save('flags/'+n, flags[n]); };
+const START = String(P.start||'');
+function renderRetro(){
+  const today = new Date(Date.now() - 3*3600e3).toISOString().slice(0,10);
+  const on = !!START && today >= START && !!meta.confirmedAt;
+  $('retroSec').hidden = !on;
+  if (!on) return;
+  const L = finalItems();
+  const B = [['maior','Maior'],['igual','Do tamanho'],['menor','Menor']];
+  $('retro').innerHTML = L.map(x => { const t = all.get(x.n), v = retro[x.n]?.fit || '';
+    return `<div class="rr"><b>#${esc(x.n)}</b><span class="rt2">${esc(x.title)}${t?.size?` <span class="tg">estimada ${esc(SZ[t.size]||t.size)}</span>`:''}</span>
+      <span class="seg3" role="group" aria-label="Tamanho real da #${x.n}">${B.map(([k,l]) => `<button data-act="retro" data-n="${x.n}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</span></div>`; }).join('');
 }
 function sprintState(){
   const c = counts(), final = [];
@@ -504,6 +610,7 @@ function summary(){
   $('capRef').innerHTML = `Proposta: <b>${P.capacity}</b> tarefas${cy ? `: ${P.capacity-cy} ${P.capacity-cy===1?'nova, que já começa aceita':'novas, que já começam aceitas'}, e ${cy} que ${cy===1?'segue':'seguem'} em andamento da sprint anterior` : ', que já começam aceitas'}. Referência: ${P.refCount}, quantas você tocou na ${esc(P.refSprint)}, ${esc(P.refDaysText || `também de ${P.days} dias`)}. ${P.capacity!==P.refCount?esc(P.refNote||'')+' ':''}Se uma tarefa não fizer sentido, troque por uma reserva ou outra issue; se sobrar tempo, inclua reservas.`;
   $('pCyW').hidden = !cy; $('pCy').textContent = cy; $('pKeep').textContent = c.keep; $('pSwap').textContent = c.swap; $('pAdd').textContent = c.add;
   $('final').innerHTML = finalList();
+  renderRetro();
   const pr = problems();
   $('probs').hidden = !pr.length;
   $('probs').textContent = pr.length===1 ? `Antes de salvar: ${pr[0][1]} na #${pr[0][0].n}.` : `Antes de salvar, resolva ${pr.length} pendências na lista acima.`;
@@ -556,13 +663,20 @@ document.addEventListener('click', e => {
   else if (a==='add'){ const cur=dec[n]?.choice; for (const [k,d] of Object.entries(dec)) if (d.with===n) setDec(+k,{with:null}); setDec(n,{choice:cur==='add'?null:'add'}); render(); }
   else if (a==='toggle'){ openRows.has(n)?openRows.delete(n):openRows.add(n); render(); }
   else if (a==='desc'){ openSheet(n); }
+  else if (a==='up' || a==='down'){ moveOrd(n, a==='up' ? -1 : 1); }
+  else if (a==='flag'){ if (flagOpen.has(n)) flagOpen.delete(n); else { flagOpen.add(n); if (!flags[n]?.kind) setFlag(n, {kind:'decisao'}); } summary(); $('ft'+n)?.focus(); }
+  else if (a==='flagdone'){ flagOpen.delete(n); summary(); document.querySelector(`#final [data-act="flag"][data-n="${n}"]`)?.focus(); }
+  else if (a==='unflag'){ flags[n] = {kind:null, text:''}; save('flags/'+n, flags[n]); flagOpen.delete(n); summary(); }
+  else if (a==='claude'){ copyClaude(n); }
+  else if (a==='retro'){ const v = b.dataset.v, cur = retro[n]?.fit; retro[n] = {fit: cur===v ? null : v}; renderRetro(); document.querySelector(`#retro [data-n="${n}"][data-v="${v}"]`)?.focus(); save('retro/'+n, retro[n]).then(ok => { if (ok) window.sprintStatus?.('ok', 'Retro salva', 2500); }); }
   else if (a==='goto'){ const el=$('t'+n); if (!el) return; el.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth', block:'center'}); (el.querySelector('.swp .sr:not([disabled])') || el.querySelector('.swapb'))?.focus({preventScroll:true}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'), 1600); }
 });
-document.addEventListener('change', e => { const t=e.target; if (t.dataset.act==='with'){ const n=+t.dataset.n; setDec(n,{with: t.value==='other'?'other':+t.value}); render(); if(t.value==='other') $('other'+n)?.focus(); } });
+document.addEventListener('change', e => { const t=e.target; if (t.dataset.act==='flagkind'){ setFlag(+t.dataset.n, {kind:t.value}); summary(); return; } if (t.dataset.act==='with'){ const n=+t.dataset.n; setDec(n,{with: t.value==='other'?'other':+t.value}); render(); if(t.value==='other') $('other'+n)?.focus(); } });
 document.addEventListener('input', e => {
   const t = e.target, n = +t.dataset.n;
   if (t.dataset.act==='note'){ drafts[n]=t.value; summary(); clearTimeout(timers[n]); timers[n]=setTimeout(()=>{ setDec(n,{note:t.value}); delete drafts[n]; },700); }
   if (t.dataset.act==='other'){ const v = t.value.replace(/\D/g,''), lk = $('olk'+n); if (lk){ if (v && P.board?.repo){ lk.href = `https://github.com/${P.board.repo}/issues/${v}`; lk.textContent = `Ver #${v} no GitHub`; lk.hidden = false; } else { lk.removeAttribute('href'); lk.hidden = true; } } clearTimeout(timers['o'+n]); timers['o'+n]=setTimeout(()=>{ setDec(n,{other:t.value.replace(/\D/g,'')}); summary(); const s=$('st'+n); if(s){ s.textContent=stateText(all.get(n)); s.classList.toggle('warnt', !!problem(all.get(n))); } },500); }
+  if (t.dataset.act==='flagtext'){ flags[n] = {...(flags[n]||{kind:'decisao'}), text:t.value}; clearTimeout(timers['f'+n]); timers['f'+n]=setTimeout(()=>{ save('flags/'+n, flags[n]); summary(); },700); }
   if (t.id==='general'){ clearTimeout(timers.g); $('generalState').textContent='Salvando...'; timers.g=setTimeout(async()=>{ await save('meta/general',{text:t.value}); $('generalState').textContent = db?'Rascunho salvo':''; summary(); },800); }
 });
 const shelf = $('reserves');
@@ -571,6 +685,7 @@ $('prev').addEventListener('click', () => step(-1));
 $('next').addEventListener('click', () => step(1));
 shelf.addEventListener('keydown', e => { if (e.key==='ArrowRight'){ step(1); e.preventDefault(); } if (e.key==='ArrowLeft'){ step(-1); e.preventDefault(); } });
 $('sheetX').addEventListener('click', closeSheet);
+$('sheetC').addEventListener('click', () => { const n = +String($('sheetT').textContent).replace(/^#(\d+).*/s, '$1'); if (n) copyClaude(n); });
 $('sheetBack').addEventListener('click', closeSheet);
 $('sheet').addEventListener('click', e => { if (e.target===$('sheet')) closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key==='Escape'){ if ($('sheet').classList.contains('open')) closeSheet(); $('dlg').classList.remove('open'); } });
@@ -591,7 +706,7 @@ $('dlgYes').addEventListener('click', async () => {
   const b = $('dlgYes'), no = $('dlgNo'), lbl = b.textContent;
   b.disabled = no.disabled = true; b.classList.add('loading'); b.innerHTML = '<span class="spin" aria-hidden="true"></span>Salvando...';
   const prev = meta;
-  meta = {confirmedAt: Date.now(), snapshot: snapOf(), general: generalNow(), prevSnapshot: prev.snapshot || null, prevAt: prev.confirmedAt || null};
+  meta = {confirmedAt: Date.now(), snapshot: snapOf(), general: generalNow(), order: [...ord], flags: flagsNow(), prevSnapshot: prev.snapshot || null, prevOrder: prev.order || null, prevAt: prev.confirmedAt || null};
   const ok = await save('meta/confirmation', meta);
   b.disabled = no.disabled = false; b.classList.remove('loading'); b.textContent = lbl;
   if (ok === false) { meta = prev; window.sprintStatus?.('err', 'Não consegui salvar. Tente de novo.'); }
@@ -624,17 +739,19 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(wi
       for (const d of s.docs){ const id = +(d.id ?? d.ref?.id); if (!id || q['decisions/'+id] || busy['decisions/'+id]) continue; const v=d.data(); if (+v.at) lastAt = Math.max(lastAt, +v.at); dec[id] = {choice:v.choice??null, with:v.with??null, other:v.other??'', note:v.note??''}; }
       if (!document.activeElement?.matches?.('textarea,input')) render(); else summary();
     }, () => { $('conn').hidden=false; });
+    db.collection('flags').onSnapshot(s => { for (const d of s.docs){ const id = +(d.id ?? d.ref?.id); if (!id || q['flags/'+id] || busy['flags/'+id]) continue; const v = d.data(); flags[id] = {kind:v.kind??null, text:v.text??''}; } summary(); });
+    db.collection('retro').onSnapshot(s => { for (const d of s.docs){ const id = +(d.id ?? d.ref?.id); if (!id || q['retro/'+id] || busy['retro/'+id]) continue; retro[id] = {fit:d.data().fit??null}; } renderRetro(); });
     db.collection('meta').onSnapshot(s => {
-      for (const d of s.docs){ const id = d.id ?? d.ref?.id; const v=d.data(); if (id==='confirmation') meta = {...v}; if (id==='general' && +v.at) lastAt = Math.max(lastAt, +v.at); if (id==='general' && document.activeElement?.id!=='general' && !$('general').value) $('general').value = v.text||''; }
+      for (const d of s.docs){ const id = d.id ?? d.ref?.id; const v=d.data(); if (id==='order' && !q['meta/order'] && !busy['meta/order']) ord = Array.isArray(v.list) ? v.list.map(Number) : []; if (id==='confirmation') meta = {...v}; if (id==='general' && +v.at) lastAt = Math.max(lastAt, +v.at); if (id==='general' && document.activeElement?.id!=='general' && !$('general').value) $('general').value = v.text||''; }
       summary();
     });
   } catch { $('conn').hidden = false; }
 })();
 }
 </script>
-<script src="config.js?v=202612231120"></script>
-<script src="gh.js?v=202612231120"></script>
-<script src="boot.js?v=202612231120"></script>
+<script src="config.js?v=202612231208"></script>
+<script src="gh.js?v=202612231208"></script>
+<script src="boot.js?v=202612231208"></script>
 
 </body>
 </html>
