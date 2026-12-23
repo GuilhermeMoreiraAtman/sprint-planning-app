@@ -93,6 +93,7 @@ details.lst summary{cursor:pointer;font-weight:600;min-height:32px}
 details.lst ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
 details.lst li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:6px}
 details.lst li small{color:var(--mute)}
+.lgd{margin-top:10px}.lgd p{margin:0;font-weight:600;font-size:14px}.lgd p small{color:var(--mute);font-weight:500}.lgd ul{margin-top:4px!important}
 .byd{display:grid;gap:2px}.byd h4{margin:0 0 4px;font-size:14px;color:var(--mute);font-weight:600}.byd summary .devh{vertical-align:middle}.mutd{color:var(--warn);font-weight:500}
 .rsact{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:8px}
 .rsact span{color:var(--mute);font-size:14px}
@@ -413,7 +414,14 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   }
   $('tabConf').onclick = () => tab(false); $('tabRes').onclick = () => tab(true);
   function bar(by){ const t = Object.values(by).reduce((a,b)=>a+b,0)||1; return `<div class="stack" role="img" aria-label="${esc(ORDER.filter(k=>by[k]).map(k=>`${SL[k]} ${by[k]}`).join(', '))}">${ORDER.filter(k=>by[k]).map(k=>`<i style="width:${by[k]/t*100}%;background:${SC[k]}"></i>`).join('')}</div><div class="legend">${ORDER.filter(k=>by[k]).map(k=>`<span style="--c:${SC[k]}">${SL[k]} ${by[k]}</span>`).join('')}</div>`; }
-  function list(title, cards, open){ if (!cards.length) return ''; return `<details class="lst"${open?' open':''}><summary>${esc(title)} (${cards.length})</summary><ul>${cards.map(c=>`<li><a href="${esc(c.url)}" target="_blank" rel="noopener">#${esc(c.n)}</a><span>${esc(c.title)} <small>${esc(c.devs.map(nameOf).join(', ')||'sem responsável')}</small></span></li>`).join('')}</ul></details>`; }
+  function list(title, cards, open){
+    if (!cards.length) return '';
+    const g = new Map();
+    for (const c of cards) for (const d of (c.devs.length ? c.devs : [''])){ if (!g.has(d)) g.set(d, []); g.get(d).push(c); }
+    const st = c => ['Done','Test QA'].includes(c.status) ? '' : ` <small>${esc((SL[c.status]||c.status||'').toLowerCase())}</small>`;
+    const groups = [...g.entries()].sort((a,b) => b[1].length-a[1].length).map(([d, cs]) => `<div class="lgd"><p>${d?`<span class="devh">${av(d)}${esc(nameOf(d))}</span>`:'Sem responsável'} <small>(${cs.length})</small></p><ul>${cs.map(c=>`<li><a href="${esc(c.url)}" target="_blank" rel="noopener">#${esc(c.n)}</a><span>${esc(c.title)}${st(c)}</span></li>`).join('')}</ul></div>`).join('');
+    return `<details class="lst"${open?' open':''}><summary>${esc(title)} (${cards.length})</summary>${groups}</details>`;
+  }
   function pdfHtml(which){
     const projs = [...new Set(idx.map(x => P[x.path]?.board?.project).filter(Boolean))].filter(p => which==='all' || String(p)===String(which));
     const info = new Map();
