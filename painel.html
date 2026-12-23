@@ -401,7 +401,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
       const nDevs = pages.length;
       return `<article class="board"><h2>${esc(p0.board.board)}</h2>
         <p class="meta">${esc(p0.board.iteration||'')}${range(p0)?` · ${esc(range(p0))}`:''}${p0.days?` · ${esc(p0.days)} dias úteis`:''}</p>
-        <div class="kpi"><div><b>${nNew}</b><span>tarefas novas</span></div><div><b>${nCarry}</b><span>continuam da sprint anterior</span></div><div><b>${nDevs}</b><span>${nDevs===1?'pessoa':'pessoas'}</span></div></div>
+        <div class="kpi"><div><b>${nNew}</b><span>tarefas novas</span></div><div><b>${nCarry}</b><span>continuam da sprint anterior</span></div><div><b>${nDevs}</b><span>${nDevs===1?'dev':'devs'}</span></div></div>
         ${nDoneEarly ? `<p class="muted">${nDoneEarly} ${nDoneEarly===1?'tarefa planejada já foi concluída':'tarefas planejadas já foram concluídas'} antes do início da sprint e não aparece${nDoneEarly===1?'':'m'} na lista.</p>` : ''}
         ${devs}</article>`;
     }).join('');
@@ -448,7 +448,7 @@ body.nosum .sum{display:none}
 <div class="tools"><button type="button" onclick="print()">Salvar como PDF</button><label><input type="checkbox" checked onchange="document.body.classList.toggle('nosum',!this.checked)"> Incluir o resumo de cada issue</label><span>Na janela de impressão, escolha o destino "Salvar como PDF". Os links continuam clicáveis.</span></div>
 <div class="page"><span class="kick">Sprint</span><h1>${esc(title)}</h1><p class="gen">Gerado em ${esc(fmt(Date.now()))}</p>
 ${blocks}
-<p class="foot">Cada número abre a issue no GitHub (é preciso ter acesso ao repositório). Tarefas novas na ordem em que cada pessoa pretende atacar.</p></div>
+<p class="foot">Cada número abre a issue no GitHub (é preciso ter acesso ao repositório). Tarefas novas na ordem em que cada dev pretende atacar.</p></div>
 </body></html>`;
   }
   function openPdf(which){
