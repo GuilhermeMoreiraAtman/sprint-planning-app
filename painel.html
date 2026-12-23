@@ -10,6 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#5a6168,#9aa8b0);--red:#e3120b;--slate:light-dark(#2e6f8e,#7cb6d1);--panel:light-dark(#e3ecf0,#182730);--panel2:light-dark(#f3f7f9,#142028);--rule:light-dark(#d5dde2,#2a3a44);--ok:light-dark(#1f6b3a,#6fd39a);--okbg:light-dark(#e4f3ea,#16301f);--warn:light-dark(#8a5a00,#f2c26b);--warnbg:light-dark(#fbf1dc,#33280f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
 a{color:var(--slate)}
@@ -55,12 +56,27 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
 .pg{margin:6px 0 0;padding:8px 10px;border-radius:8px;background:var(--panel2);white-space:pre-wrap;overflow-wrap:break-word}
 .pa{margin:6px 0 0;font-size:14px}
 #cmdSec{padding-bottom:56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;text-decoration:none}
+.back:hover{border-color:var(--ink)}
+button.back{cursor:pointer;font:inherit;font-weight:600}
+.acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.who{font-size:14px;color:var(--mute)}
+.new{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--red);color:#fff;vertical-align:1px}
+.rv{display:inline-block;font-size:12.5px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--panel)}
+.rv.ok{background:var(--okbg);color:var(--ok)}.rv.warn{background:var(--warnbg);color:var(--warn)}
+.nt{width:100%;border-collapse:collapse;font-size:14.5px}
+.nt th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:6px 10px;border-bottom:1px solid var(--rule)}
+.nt td{padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.nt td small{display:block;color:var(--mute);margin-top:2px}
+.ntw{overflow-x:auto}
+.empty{color:var(--mute);margin:0}
 </style>
 
 </head>
 <body>
 <header><div class="wrap">
-  <span class="tab" id="tab">Sprints</span>
+  <div class="top"><span class="tab" id="tab">Sprints</span><span class="acts"><a class="back" href="./"><span aria-hidden="true">←</span> Voltar às sprints</a><span class="who" id="who"></span><button class="back" id="logout" type="button" hidden>Sair</button></span></div>
   <h1>Painel das sprints</h1>
   <p class="sub">Escolhas de cada dev, lidas do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
   <div class="kpis" aria-live="polite">
@@ -68,9 +84,19 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
     <div class="kpi warn"><b id="kChg">0</b><span>mudaram depois de confirmar</span></div>
     <div class="kpi"><b id="kWait">0</b><span>ainda não confirmaram</span></div>
     <div class="kpi warn"><b id="kPend">0</b><span>trocas sem substituta</span></div>
+    <div class="kpi"><b id="kNew">0</b><span>tarefas novas dos devs</span></div>
+    <div class="kpi warn"><b id="kRev">0</b><span>novas sem revisão ou inviáveis</span></div>
   </div>
   <p class="sub" id="msg"></p>
 </div></header>
+<section class="wrap" id="newSec" style="padding-top:28px" hidden>
+  <div class="sh"><h2>Tarefas novas</h2><p>Reservas incluídas e issues que entraram por troca. Só aparecem aqui, para você.</p></div>
+  <div id="newList"></div>
+  <div class="bar" id="revBar" style="margin-top:14px" hidden>
+    <button class="btn" id="copyRev">Copiar pedido de revisão para o Claude</button>
+    <span class="copied" id="copiedRev" aria-live="polite"></span>
+  </div>
+</section>
 <main class="wrap" id="main"></main>
 <section class="wrap cmd" id="cmdSec" hidden>
   <div class="sh"><h2>Comando para o Claude</h2><p id="cmdInfo"></p></div>
@@ -82,8 +108,8 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
   <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
   <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
 </section>
-<script src="config.js?v=202612231031"></script>
-<script src="gh.js?v=202612231031"></script>
+<script src="config.js?v=202612231054"></script>
+<script src="gh.js?v=202612231054"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -95,6 +121,7 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
   if (!GH.token()) { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
   let me;
   try { me = await GH.me(); } catch { $('msg').innerHTML = '<button class="btn pri" id="lg">Entrar com GitHub</button>'; $('lg').onclick = GH.login; return; }
+  $('who').textContent = me.login; $('logout').hidden = false; $('logout').onclick = () => { GH.logout(); };
   if (me.login !== C.dataRepo.split('/')[0]) { $('msg').innerHTML = 'O painel é só do planejador. <a href="./">Ver as suas sprints</a>.'; return; }
   let idx;
   try { idx = (await GH.readJson('sprints/index.json')).data; }
@@ -102,7 +129,23 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
   if (!idx) { $('msg').textContent = 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning.'; return; }
   const P = {};
   await Promise.all(idx.map(async x => { P[x.path] = (await GH.readJson(`sprints/${x.path}.proposal.json`)).data; }));
-  const D = {};
+  const D = {}, RV = {};
+  const OK_V = ['PRONTA','PRONTA_COM_APENDICE'];
+  const VLBL = {PRONTA:'pronta', PRONTA_COM_APENDICE:'pronta, com apêndice', BLOQUEADA:'bloqueada', JA_RESOLVIDA:'já resolvida', PRECISA_DECISAO:'precisa de decisão'};
+  const SZL = {XS:'XS, até 2 h', S:'S, meio dia', M:'M, 1 dia', L:'L, 2 dias', XL:'XL, mais de 2 dias'};
+  function reviewOf(path, n){
+    const r = RV[path]?.[n];
+    if (r) return {...r, done:true};
+    const t = [...(P[path]?.planned||[]), ...(P[path]?.reserves||[])].find(x => x.n===n);
+    if (t && t.reviewed !== false && t.size) return {verdict:t.verdict, size:t.size, summary:t.summary, blocker:t.blocker, risk:t.risk, done:true};
+    return {done:false};
+  }
+  const viable = r => r.done && OK_V.includes(r.verdict);
+  function rvChip(r){
+    if (!r.done) return '<span class="rv warn">Claude ainda não revisou</span>';
+    const sz = r.size ? ` · ${esc(SZL[r.size]||r.size)}` : '';
+    return viable(r) ? `<span class="rv ok">Revisada: viável${sz}</span>` : `<span class="rv warn">Revisada: ${esc(VLBL[r.verdict]||r.verdict||'sem veredito')}${sz}</span>`;
+  }
 
   function stateOf(x){
     const p = P[x.path], d = D[x.path];
@@ -120,9 +163,9 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
       swap++;
       if (!swapOk(t.n)){ pending.push({n:t.n, problem:'falta a substituta'}); continue; }
       const other = v.with==='other', w = other ? +otherNum(v) : v.with;
-      final.push({n:w, title: other ? '' : (all.get(w)?.title||''), how:'troca', replaces:t.n, note, outside:other});
+      final.push({n:w, title: other ? '' : (all.get(w)?.title||''), how:'troca', replaces:t.n, note, outside:other, isNew:true});
     }
-    for (const t of p.reserves) if (dec[t.n]?.choice==='add'){ add++; final.push({n:t.n, title:t.title, how:'reserva', note:String(dec[t.n]?.note||'').trim()}); }
+    for (const t of p.reserves) if (dec[t.n]?.choice==='add'){ add++; final.push({n:t.n, title:t.title, how:'reserva', note:String(dec[t.n]?.note||'').trim(), isNew:true}); }
     const ats = Object.values(dec).map(v => +v?.at || 0).concat(+meta.general?.at || 0);
     const confirmedAt = +meta.confirmation?.confirmedAt || null, lastChangeAt = Math.max(0, ...ats) || null;
     const kind = !confirmedAt ? 'wait' : (lastChangeAt && lastChangeAt > confirmedAt + 2000 ? 'chg' : 'conf');
@@ -142,16 +185,50 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
         const swaps = st ? st.final.filter(f => f.how==='troca').length : 0;
         return `<article class="pc"><div class="card-h"><h3>${esc(x.dev)}</h3><span class="st ${cls}">${esc(lbl)}</span></div>
           ${st ? `<p class="pn">${st.total} tarefas (proposta ${st.p.capacity}) · ${swaps} ${swaps===1?'troca':'trocas'} · ${st.add} ${st.add===1?'reserva':'reservas'}</p>
-          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${esc(f.title||'Issue indicada pelo dev')}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
+          <ul class="pl">${st.final.map(f => `<li><b>#${esc(f.n)}</b><span>${f.isNew?'<span class="new">nova</span> ':''}${esc(f.title||RV[x.path]?.[f.n]?.title||'Issue indicada pelo dev')}${f.isNew?` ${rvChip(reviewOf(x.path,f.n))}`:''}${f.how!=='aceita'||f.note?` <small>${esc([f.how!=='aceita'?how(f):'', f.note].filter(Boolean).join(' · '))}</small>`:''}</span></li>`).join('')}</ul>
           ${st.pending.length?`<p class="pp">Pendente: ${st.pending.map(v => `#${v.n} ${esc(v.problem)}`).join(', ')}</p>`:''}
           ${st.general?`<p class="pg">${esc(st.general)}</p>`:''}` : ''}
           <p class="pa"><a href="./?s=${encodeURIComponent(x.path)}">Abrir a página</a></p></article>`;
       }).join('')}</div></section>`;
     }).join('');
+    renderNew();
     $('kConf').textContent = conf; $('kConfL').textContent = `confirmadas de ${idx.length}`; $('kChg').textContent = chg; $('kWait').textContent = wait; $('kPend').textContent = pend;
     $('cmdSec').hidden = false;
     buildCmd();
   }
+
+  function newTasks(){
+    const out = [];
+    for (const x of idx){ const st = stateOf(x); if (!st) continue; for (const f of st.final) if (f.isNew) out.push({x, f, r: reviewOf(x.path, f.n)}); }
+    return out;
+  }
+  function renderNew(){
+    const all = newTasks(), bad = all.filter(o => !viable(o.r)), todo = all.filter(o => !o.r.done);
+    $('kNew').textContent = all.length; $('kRev').textContent = bad.length;
+    $('newSec').hidden = false;
+    $('newList').innerHTML = !all.length ? '<p class="empty">Nenhum dev incluiu tarefa nova até agora.</p>' :
+      `<div class="ntw"><table class="nt"><thead><tr><th>Dev</th><th>Tarefa</th><th>Como entrou</th><th>Revisão do Claude</th></tr></thead><tbody>${all.map(({x,f,r}) => `<tr>
+        <td>${esc(x.dev)}<small>${esc(x.board)}</small></td>
+        <td><a href="https://github.com/${esc(P[x.path]?.board?.repo||'')}/issues/${esc(f.n)}" target="_blank" rel="noopener"><b>#${esc(f.n)}</b></a> ${esc(f.title||r.title||'')}${f.note?`<small>Motivo do dev: ${esc(f.note)}</small>`:''}</td>
+        <td>${esc(how(f))}</td>
+        <td>${rvChip(r)}${r.done&&r.summary?`<small>${esc(r.summary)}</small>`:''}${r.done&&!viable(r)&&r.blocker?`<small>Motivo: ${esc(r.blocker)}</small>`:''}${r.done&&r.reviewedAt?`<small>Revisada em ${fmt(r.reviewedAt)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+    $('revBar').hidden = !todo.length;
+    $('copyRev').textContent = todo.length===1 ? 'Copiar pedido de revisão da tarefa nova' : `Copiar pedido de revisão das ${todo.length} tarefas novas`;
+    revCmd = !todo.length ? '' : [
+      'Revise as tarefas novas que os devs incluíram na sprint, seguindo o passo 3 de tools/PLANEJAR.md do repositório ' + C.dataRepo + ' (agentes só leem; sem build nem testes).',
+      'Para cada uma: conferir se existe, está aberta, cabe na stack do dev e no escopo do board, e dar veredito (PRONTA, PRONTA_COM_APENDICE, BLOQUEADA, JA_RESOLVIDA, PRECISA_DECISAO), tamanho, resumo e motivo do bloqueio.',
+      'Grave o resultado com: python3 tools/revisao.py <sprint> <arquivo.json> (lista de objetos no formato do brief-comum.md). Não mexa no board nem nas issues; me mostre o resumo.',
+      '',
+      ...todo.map(({x,f}) => `- ${x.path} · #${f.n} (${P[x.path]?.board?.repo}) · ${x.dev} · ${how(f)}${f.note?` · motivo do dev: ${f.note}`:''}`),
+    ].join('\n');
+  }
+  let revCmd = '';
+  $('copyRev').addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(revCmd); ok = true; } catch {}
+    $('copiedRev').textContent = ok ? 'Copiado: cole no Claude Code' : 'Não consegui copiar';
+    setTimeout(() => { $('copiedRev').textContent = ''; }, 4000);
+  });
 
   function buildCmd(){
     const only = $('onlyConf').checked, L = [], skipped = [];
@@ -163,6 +240,7 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
     L.push('- Decisão ausente, choice null ou drop = tarefa aceita. choice swap com with = número (ou other + número) = troca. choice add = reserva incluída.');
     L.push('- Para cada tarefa da sprint: adicionar a issue ao project se ainda não estiver, Iteration indicada, Status Todo e assignee do dev. Não mexer em cards de outras pessoas nem em issues fora desta lista.');
     L.push('- Issue indicada pelo dev fora das reservas: conferir que existe, está aberta e é do repo certo antes de pôr no board.');
+    L.push('- Tarefa nova (marcada NOVA) sem revisão ou com veredito que não seja PRONTA/PRONTA_COM_APENDICE: não ponha no board; me avise.');
     L.push('- A tarefa trocada (a que saiu) volta para o Backlog sem iteração.');
     L.push('- Cards que continuam da sprint anterior: não mude a iteração deles sem me perguntar.');
     L.push('- Use gh com GH_TOKEN da conta GuilhermeMoreiraAtman. No fim, me mostre o que foi feito por board e o que ficou de fora.');
@@ -178,7 +256,7 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
         L.push('');
         L.push(`### ${x.dev} (${st.p.board?.assignee||''}) · ${lbl} · arquivo sprints/${x.path}.decision.json`);
         L.push(`${st.total} tarefas (proposta ${st.p.capacity}).`);
-        for (const f of st.final) L.push(`- #${f.n} ${how(f)}${f.title?` · ${f.title}`:''}${f.note?` · comentário: ${f.note}`:''}`);
+        for (const f of st.final){ const r = f.isNew ? reviewOf(x.path, f.n) : null; L.push(`- #${f.n} ${how(f)}${f.title?` · ${f.title}`:''}${f.note?` · comentário: ${f.note}`:''}${r ? ` · NOVA, ${!r.done ? 'sem revisão' : viable(r) ? 'revisada e viável' : 'revisada: ' + (r.verdict||'')}` : ''}`); }
         for (const v of st.pending) L.push(`- PENDENTE: #${v.n} ${v.problem}; não mexa nela e me avise.`);
         if (st.carry.length) L.push(`Continuam da sprint anterior: ${st.carry.map(c => `#${c.n} (${c.status})`).join(', ')}.`);
         if (st.general) L.push(`Comentário geral do dev: ${st.general}`);
@@ -197,7 +275,10 @@ textarea{width:100%;min-height:340px;border:1px solid var(--rule);border-radius:
   });
 
   async function refresh(){
-    await Promise.all(idx.map(async x => { try { D[x.path] = (await GH.readJson(`sprints/${x.path}.decision.json`)).data; } catch {} }));
+    await Promise.all(idx.map(async x => {
+      try { D[x.path] = (await GH.readJson(`sprints/${x.path}.decision.json`)).data; } catch {}
+      try { RV[x.path] = (await GH.readJson(`sprints/${x.path}.review.json`)).data?.reviews || {}; } catch {}
+    }));
     render();
   }
   await refresh();
