@@ -153,6 +153,32 @@ body.showing{overflow:hidden}
 #show .thm li{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;gap:6px;align-items:center}
 #show .thm li a{font-weight:600;text-decoration:none;font-variant-numeric:tabular-nums}
 #show .thm li .av{width:18px;height:18px;margin:0 0 0 2px}
+#show .fg{display:grid;grid-template-columns:minmax(110px,auto) repeat(var(--w),minmax(0,1fr)) auto;gap:6px 6px;align-items:center;font-size:clamp(12px,min(1vw,1.9vh),15px)}
+#show .fgw{color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.1}
+#show .fgw small{display:block;font-size:.78em;color:var(--red);font-weight:600}
+#show .fgw.cur{color:var(--ink);font-weight:600}
+#show .fgn{display:flex;align-items:center;gap:8px;min-width:0}
+#show .fgn small{font-size:.75em;color:var(--mute)}
+#show .fgn .av{margin-right:6px}
+#show .fini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--panel);font-size:11px;font-weight:600;margin-right:6px}
+#show .fgd{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+#show .fgd i,#show .flg i{display:block;height:clamp(14px,2.6vh,22px);border-radius:3px;background:var(--panel)}
+#show .fgs{white-space:nowrap;color:var(--mute)}
+#show .fgs b{color:var(--ink);font-family:"Source Serif 4",Georgia,serif;font-size:1.3em}
+#show i.off.r-front{background:#1a9aa1}#show i.off.r-back{background:#6d76e0}
+#show i.sug{background:transparent!important;border:2px dashed #6d76e0}#show i.sug.r-front{border-color:#1a9aa1}
+#show i.hol{background:repeating-linear-gradient(135deg,var(--rule) 0 3px,transparent 3px 6px)}
+#show i.col{background:repeating-linear-gradient(45deg,#c9a227 0 3px,transparent 3px 6px)}
+#show i.past{opacity:.45}
+#show .flg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;font-size:clamp(12px,1vw,14px);color:var(--mute)}
+#show .flg span{display:inline-flex;align-items:center;gap:6px}
+#show .flg i{width:16px;height:12px}
+#show .fcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px clamp(18px,2.6vw,36px)}
+#show .fcols section{border-top:3px solid var(--ink);padding-top:8px;display:grid;gap:6px;align-content:start}
+#show .fcols h3{font-size:clamp(16px,min(1.5vw,2.6vh),21px)}
+#show .fcols p,#show .fcols ul{margin:0;font-size:clamp(13px,min(1.1vw,2vh),16px);line-height:1.4}
+#show .fcols ul{padding-left:1.1em;display:grid;gap:4px}
+#show .fcols li.bad{color:var(--red)}
 #show .nx ul.nxs{gap:3px;font-size:clamp(13px,min(1.1vw,2.1vh),17px)}
 #show .nx ul.nxs li{display:grid;grid-template-columns:4.6em minmax(0,1fr);-webkit-line-clamp:unset;line-height:1.35}
 #show .nx ul.nxs li a{font-variant-numeric:tabular-nums}
@@ -534,7 +560,7 @@ ${blocks}
     if (!w){ $('msg').textContent = 'O navegador bloqueou a janela do PDF. Libere pop-ups para esta página e tente de novo.'; return; }
     w.document.open(); w.document.write(pdfHtml(which)); w.document.close();
   }
-  let DST = null;
+  let DST = null, FOL = null;
   const ST_SHORT = {'Done':'concluída','Test QA':'em QA','Failed QA':'reprovada no QA','In review':'em review','In progress':'em andamento','Todo':'a fazer','Backlog':'backlog'};
   const rangeOf = (a, b) => a && b ? (a.slice(5,7)===b.slice(5,7) ? `${a.slice(8,10)} a ${dm(b)}` : `${dm(a)} a ${dm(b)}`) : '';
   function autoPoints(cards){
@@ -549,6 +575,28 @@ ${blocks}
       const parts = [done&&`${done} ${done===1?'concluída':'concluídas'}`, qa&&`${qa} em QA`, rest&&`${rest} em andamento`].filter(Boolean).join(', ');
       return {text:`${k}: ${parts}.`, refs: cs.map(c => c.n)};
     });
+  }
+  function folgasSlide(short){
+    const F = FOL, d2 = x => `${x.slice(8,10)}/${x.slice(5,7)}`, rng = (a, b) => a===b ? d2(a) : (a.slice(5,7)===b.slice(5,7) ? `${a.slice(8,10)} a ${d2(b)}` : `${d2(a)} a ${d2(b)}`);
+    const first = n => String(n||'').split(' ')[0];
+    const sprintSet = new Set(F.sprint.workdays), sug = new Map();
+    for (const g of F.suggestions) for (const dd of F.days) if (dd.date >= g.start && dd.date <= g.end) sug.set(`${g.member}|${dd.date}`, true);
+    const weeks = []; for (let i = 0; i < F.days.length; i += 5) weeks.push(F.days.slice(i, i+5));
+    const pav = p => p.login ? av(p.login) : `<span class="fini" aria-hidden="true">${esc(first(p.name).slice(0,2).toUpperCase())}</span>`;
+    const head = `<div class="fgn"></div>${weeks.map(w => `<div class="fgw${w.some(x => sprintSet.has(x.date))?' cur':''}">${esc(d2(w[0].date))}${w.some(x => sprintSet.has(x.date))?'<small>sprint que vem</small>':''}</div>`).join('')}<div class="fgs">saldo</div>`;
+    const rows = F.people.map(p => `<div class="fgn"><span class="devh">${pav(p)}${esc(first(p.name))}</span><small class="r-${esc(p.role)}">${esc(p.role)}</small></div>${weeks.map(w => `<div class="fgd">${w.map(x => {
+        const cls = x.holiday ? 'hol' : x.collective ? 'col' : x.off.includes(p.id) ? `off r-${p.role}` : sug.has(`${p.id}|${x.date}`) ? `sug r-${p.role}` : '';
+        const tip = `${d2(x.date)}${x.holiday?` · feriado: ${x.holiday}`:''}${x.collective?' · folga coletiva':''}${x.off.includes(p.id)?' · de folga':''}${sug.has(`${p.id}|${x.date}`)?' · sugestão de folga':''}`;
+        return `<i class="${cls}${x.date < F.today ? ' past' : ''}" title="${esc(tip)}"></i>`; }).join('')}</div>`).join('')}<div class="fgs"><b>${p.left}</b> ${p.left===1?'dia':'dias'}</div>`).join('');
+    const out = F.people.filter(p => p.sprintOff.length);
+    const nextTxt = out.length ? out.map(p => `${esc(first(p.name))} de folga ${esc(rng(p.sprintOff[0], p.sprintOff[p.sprintOff.length-1]))}${p.sprintCapacity===0?' (a sprint inteira)':` (${p.sprintCapacity} de ${F.sprint.workdays.length} dias na sprint)`}`).join('<br>') : 'Ninguém de folga.';
+    const thin = F.thin.filter(t => t.end >= F.today).slice(0,5).map(t => `<li><b>${esc(rng(t.start, t.end))}</b> ${esc(t.text)}</li>`).join('') || '<li>Nenhum trecho com uma pessoa só por função.</li>';
+    const conf = F.conflicts.length ? `<li class="bad"><b>${F.conflicts.length} ${F.conflicts.length===1?'conflito':'conflitos'}</b> de cobertura: ${esc(F.conflicts.slice(0,3).map(c => `${d2(c.date)} ${c.text.toLowerCase()}`).join(', '))}</li>` : '';
+    const sg = F.suggestions.map(g => { const p = F.people.find(x => x.id===g.member); return `<li><b>${esc(first(p?.name))}: ${esc(rng(g.start, g.end))}</b> ${esc(g.why)}</li>`; }).join('') || '<li>Sem sugestão: ninguém com saldo, ou a cobertura não permite.</li>';
+    return `<span class="sk">${esc(short)}</span><h2>Folgas</h2><p class="when">Próximas ${weeks.length} semanas · todo dia útil precisa de 1 front e 1 back trabalhando</p>
+      <div class="fg" style="--w:${weeks.length}">${head}${rows}</div>
+      <p class="flg"><span><i class="off r-front"></i>folga front</span><span><i class="off r-back"></i>folga back</span><span><i class="sug r-back"></i>sugestão</span><span><i class="hol"></i>feriado</span><span><i class="col"></i>folga coletiva</span></p>
+      <div class="fcols"><section><h3>Na sprint que vem</h3><p>${nextTxt}</p></section><section><h3>Atenção</h3><ul>${conf}${thin}</ul></section><section><h3>Sugestões de folga</h3><ul>${sg}</ul></section></div>`;
   }
   function buildSlides(){
     const S = [];
@@ -599,6 +647,7 @@ ${blocks}
               <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
         }
       }
+      if (FOL?.board === b.key && FOL.days?.length) S.push(folgasSlide(short));
     }
     return S;
   }
@@ -713,6 +762,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     }));
     try { RES = (await GH.readJson('sprints/resumo.json')).data; } catch {}
     try { DST = (await GH.readJson('sprints/destaques.json')).data; } catch {}
+    try { FOL = (await GH.readJson('sprints/folgas.json')).data; } catch {}
     render();
     if (document.body.classList.contains('rs')) renderResumo();
     $('msg').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
