@@ -3,8 +3,10 @@
 Uso: python3 tools/build-app.py <caminho do template.html>
 """
 import sys
+import time
 from pathlib import Path
 
+V = time.strftime('%Y%m%d%H%M')
 root = Path(__file__).resolve().parent.parent
 s = Path(sys.argv[1]).read_text()
 
@@ -47,6 +49,6 @@ rep('Suas escolhas ainda não estão sendo salvas: abra esta página logado no c
 rep('<script id="plan" type="application/json">__PLAN__</script>', '<script id="plan" type="application/json">null</script>')
 a = s.index('<script>\n{\nconst P = JSON.parse')
 b = s.index('</script>', a)
-s = s[:a] + '<script type="text/plain" id="main">' + s[a + len('<script>'):b] + '</script>\n<script src="config.js"></script>\n<script src="gh.js"></script>\n<script src="boot.js"></script>' + s[b + len('</script>'):]
+s = s[:a] + '<script type="text/plain" id="main">' + s[a + len('<script>'):b] + '</script>\n' + ''.join(f'<script src="{n}.js?v={V}"></script>\n' for n in ('config', 'gh', 'boot')) + s[b + len('</script>'):]
 (root / 'index.html').write_text(s)
 print('index.html', len(s))
