@@ -152,11 +152,13 @@
     }
     idx = GH.visibleSprints(idx);
     const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
-    const [now, decs] = await Promise.all([
+    const [now, dep, decs] = await Promise.all([
       GH.readJson('sprints/andamento.json').then((r) => r.data).catch(() => null),
+      DEPLOY.read(),
       Promise.all([...mine, ...rest].map((x) => GH.readJson(`sprints/${x.path}.decision.json`).then((r) => [x.path, r.data]).catch(() => [x.path, null]))).then(Object.fromEntries),
     ]);
     renderHome(u, mine, rest, now, decs);
+    DEPLOY.mount($('deployBox'), u.login, dep);
   }
 
   function renderQa(u, now, eq) {
@@ -253,6 +255,7 @@
       <main class="wrap hm">
         <section class="hs"><div class="sh"><h2>Suas sprints</h2><p>Abra para revisar, trocar e salvar.</p></div>
           ${mine.length ? `<div class="spg">${mine.map((x) => sprintCard(x, true)).join('')}</div>` : '<p class="hempty">Nenhuma sprint com o seu usuário por enquanto.</p>'}</section>
+        <section class="hs" id="deployBox" hidden></section>
         <section class="hs"><div class="sh"><h2>Em andamento agora</h2>${now ? `<p>Foto do board de ${fmtAt(Date.parse(now.generatedAt))}; atualiza nos dias úteis às 8 h, 11 h, 14 h e 17 h.</p>` : ''}</div>
           ${kanban || '<p class="hempty">Nenhum card seu na sprint corrente.</p>'}</section>
         ${rest.length ? `<section class="hs"><div class="sh"><h2>Sprints do time</h2><p>Só você vê.</p></div><div class="spg">${rest.map((x) => sprintCard({ ...x, dev: `${x.dev} · ${x.board.replace('Planejamento ', '')}` }, false)).join('')}</div></section>` : ''}

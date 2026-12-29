@@ -307,6 +307,16 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .prc:hover{text-decoration:underline}
 .qh{display:flex;align-items:center;gap:8px;font-size:17px;margin:18px 0 10px}
 .qh b{font-family:"Source Serif 4",Georgia,serif;color:var(--mute)}
+.dq{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
+.dq .qf:not(:empty){margin-top:6px}
+.dqm{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:44px}
+.dqe,.dqw{color:var(--warn);font-weight:500}
+.dqw{margin:0 0 10px;font-size:14px}
+.dqr{margin-top:12px}
+.dqr summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:list-item;align-content:center}
+.dqr .ql{margin-top:6px}
+#deployBox .sh{align-items:center;margin-bottom:12px}
+#deployBox .sh p{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}*{scroll-behavior:auto!important;transition:none!important}.row.flash{animation:none;box-shadow:inset 0 0 0 3px var(--slate)}}
 </style>
 </head>
@@ -816,9 +826,10 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(wi
 })();
 }
 </script>
-<script src="config.js?v=202612291028"></script>
-<script src="gh.js?v=202612291028"></script>
-<script src="boot.js?v=202612291028"></script>
+<script src="config.js?v=202612291329"></script>
+<script src="gh.js?v=202612291329"></script>
+<script src="deploy.js?v=202612291329"></script>
+<script src="boot.js?v=202612291329"></script>
 
 </body>
 </html>

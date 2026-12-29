@@ -121,6 +121,16 @@ html.booting #gate{display:grid;min-height:100vh;place-items:center;padding:24px
 .prc:hover{text-decoration:underline}
 .qh{display:flex;align-items:center;gap:8px;font-size:17px;margin:18px 0 10px}
 .qh b{font-family:"Source Serif 4",Georgia,serif;color:var(--mute)}
+.dq{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
+.dq .qf:not(:empty){margin-top:6px}
+.dqm{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-height:44px}
+.dqe,.dqw{color:var(--warn);font-weight:500}
+.dqw{margin:0 0 10px;font-size:14px}
+.dqr{margin-top:12px}
+.dqr summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:list-item;align-content:center}
+.dqr .ql{margin-top:6px}
+#deployBox .sh{align-items:center;margin-bottom:12px}
+#deployBox .sh p{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}""")
 rep('<body>\n', """<body>
 <div id="home"></div>
@@ -139,6 +149,6 @@ rep('Suas escolhas ainda não estão sendo salvas: abra esta página logado no c
 rep('<script id="plan" type="application/json">__PLAN__</script>', '<script id="plan" type="application/json">null</script>')
 a = s.index('<script>\n{\nconst P = JSON.parse')
 b = s.index('</script>', a)
-s = s[:a] + '<script type="text/plain" id="main">' + s[a + len('<script>'):b] + '</script>\n' + ''.join(f'<script src="{n}.js?v={V}"></script>\n' for n in ('config', 'gh', 'boot')) + s[b + len('</script>'):]
+s = s[:a] + '<script type="text/plain" id="main">' + s[a + len('<script>'):b] + '</script>\n' + ''.join(f'<script src="{n}.js?v={V}"></script>\n' for n in ('config', 'gh', 'deploy', 'boot')) + s[b + len('</script>'):]
 (root / 'index.html').write_text(s)
 print('index.html', len(s))

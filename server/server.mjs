@@ -2,7 +2,7 @@ import http from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 
-const { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ALLOWED_ORIGIN, PORT = '8080', OWNER_LOGIN = 'GuilhermeMoreiraAtman', SHARE_DIR = '/data', PUBLIC_BASE = 'https://134-209-78-25.sslip.io' } = process.env;
+const { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, ALLOWED_ORIGIN, PORT = '8080', OWNER_LOGIN = 'GuilhermeMoreiraAtman', SHARE_DIR = '/data', PUBLIC_BASE = 'https://134-209-78-25.sslip.io', DATA_REPO = 'GuilhermeMoreiraAtman/sprint-planning', DEPLOY_FILE = '/deploy/status.json' } = process.env;
 if (!GITHUB_CLIENT_ID || !GITHUB_CLIENT_SECRET || !ALLOWED_ORIGIN) {
   console.error('GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and ALLOWED_ORIGIN are required');
   process.exit(1);
@@ -81,6 +81,30 @@ async function isOwner(req) {
     return r.ok && (await r.json()).login === OWNER_LOGIN;
   } catch {
     return false;
+  }
+}
+
+// Whoever can read the private sprint repo may read the deploy status; the workflow sends its short-lived token.
+async function canReadSprints(req) {
+  const auth = String(req.headers.authorization || '');
+  if (!/^Bearer [A-Za-z0-9_.-]{20,2000}$/.test(auth)) return false;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${DATA_REPO}`, {
+      headers: { Authorization: auth, Accept: 'application/vnd.github+json', 'User-Agent': 'sprint-auth' },
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    });
+    return r.ok && (await r.json()).private === true;
+  } catch {
+    return false;
+  }
+}
+
+async function deployStatus(req, res) {
+  if (!(await canReadSprints(req))) return send(res, 401, { error: 'no_access' });
+  try {
+    return send(res, 200, JSON.parse(await readFile(DEPLOY_FILE, 'utf8')));
+  } catch {
+    return send(res, 503, { error: 'status_unavailable' });
   }
 }
 
@@ -173,6 +197,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true });
   if (req.method === 'POST' && path === '/exchange') return void exchange(req, res);
   if (req.method === 'POST' && path === '/share') return void createShare(req, res);
+  if (req.method === 'GET' && path === '/deploy-status') return void deployStatus(req, res);
   const m = path.match(/^\/s\/([^/]+)$/);
   if (m && req.method === 'GET') return void serveShare(res, m[1]);
   if (m && req.method === 'DELETE' && SHARE_ID.test(m[1])) return void revokeShare(req, res, m[1]);
