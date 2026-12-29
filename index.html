@@ -441,8 +441,8 @@ function dirty(){
 let db = null, me = null, live = false, lastAt = 0, embedApi = null, sumMode = false;
 const drafts = {};
 const openRows = new Set();
-const V = {PRONTA:['Pronta','v-ok'], PRONTA_COM_APENDICE:['Pronta, com apêndice de 23/12','v-ok'], BLOQUEADA:['Bloqueada','v-red'], PRECISA_DECISAO:['Precisa de decisão','v-warn'], JA_RESOLVIDA:['Talvez já resolvida','v-warn']};
-const SZ = {XS:'XS · até 2 h', S:'S · meio dia', M:'M · 1 dia', L:'L · 2 dias', XL:'XL · mais de 2 dias'};
+const V = {PRONTA:['Pronta','v-ok'], PRONTA_COM_APENDICE:['Pronta, com apêndice','v-ok'], BLOQUEADA:['Bloqueada','v-red'], PRECISA_DECISAO:['Precisa de decisão','v-warn'], JA_RESOLVIDA:['Talvez já resolvida','v-warn']};
+const SZ = {XS:'XS · muito pequena', S:'S · pequena', M:'M · média', L:'L · grande', XL:'XL · muito grande'};
 
 $('tab').textContent = P.sprintLabel;
 $('h1').textContent = 'Sprint de ' + P.dev;
@@ -674,7 +674,7 @@ function summary(){
   $('capl').textContent = cy ? `tarefas na sprint, com ${cy} em andamento` : 'tarefas na sprint';
   const n = Math.max(P.capacity, c.total);
   $('seg').innerHTML = Array.from({length:n},(_,i)=>`<i class="${i<c.total?(i<cy?'cy':'on'):''}"></i>`).join('');
-  $('capRef').innerHTML = `Proposta: <b>${P.capacity}</b> tarefas${cy ? `: ${P.capacity-cy} ${P.capacity-cy===1?'nova, que já começa aceita':'novas, que já começam aceitas'}, e ${cy} que ${cy===1?'segue':'seguem'} em andamento da sprint anterior` : ', que já começam aceitas'}. Referência: ${P.refCount}, quantas você tocou na ${esc(P.refSprint)}, ${esc(P.refDaysText || `também de ${P.days} dias`)}. ${P.capacity!==P.refCount?esc(P.refNote||'')+' ':''}Se uma tarefa não fizer sentido, troque por uma reserva ou outra issue; se sobrar tempo, inclua reservas.`;
+  $('capRef').innerHTML = `Proposta: <b>${P.capacity}</b> tarefas${cy ? `: ${P.capacity-cy} ${P.capacity-cy===1?'nova, que já começa aceita':'novas, que já começam aceitas'}, e ${cy} que ${cy===1?'segue':'seguem'} em andamento da sprint anterior` : ', que já começam aceitas'}. ${P.refCount ? `Referência: ${P.refCount}, quantas você tocou na ${esc(P.refSprint)}, ${esc(P.refDaysText || `também de ${P.days} dias`)}. ` : ''}${P.capacity!==P.refCount?esc(P.refNote||'')+' ':''}Se uma tarefa não fizer sentido, troque por uma reserva ou outra issue; se sobrar tempo, inclua reservas.`;
   $('pCyW').hidden = !cy; $('pCy').textContent = cy; $('pKeep').textContent = c.keep; $('pSwap').textContent = c.swap; $('pAdd').textContent = c.add;
   $('final').innerHTML = finalList();
   renderRetro();
@@ -816,9 +816,9 @@ if (window.claude?.hot?.ready) window.claude.hot.ready(restore); else restore(wi
 })();
 }
 </script>
-<script src="config.js?v=202612231620"></script>
-<script src="gh.js?v=202612231620"></script>
-<script src="boot.js?v=202612231620"></script>
+<script src="config.js?v=202612291023"></script>
+<script src="gh.js?v=202612291023"></script>
+<script src="boot.js?v=202612291023"></script>
 
 </body>
 </html>

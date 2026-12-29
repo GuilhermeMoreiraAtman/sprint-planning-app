@@ -286,7 +286,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   const D = {}, RV = {};
   const OK_V = ['PRONTA','PRONTA_COM_APENDICE'];
   const VLBL = {PRONTA:'pronta', PRONTA_COM_APENDICE:'pronta, com apêndice', BLOQUEADA:'bloqueada', JA_RESOLVIDA:'já resolvida', PRECISA_DECISAO:'precisa de decisão'};
-  const SZL = {XS:'XS, até 2 h', S:'S, meio dia', M:'M, 1 dia', L:'L, 2 dias', XL:'XL, mais de 2 dias'};
+  const SZL = {XS:'XS, muito pequena', S:'S, pequena', M:'M, média', L:'L, grande', XL:'XL, muito grande'};
   function reviewOf(path, n){
     const r = RV[path]?.[n];
     if (r) return {...r, done:true};
