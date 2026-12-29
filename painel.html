@@ -258,8 +258,8 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   <textarea id="cmd" readonly aria-label="Comando para colar no Claude Code"></textarea>
   <p class="note">O comando manda o Claude reler os arquivos de escolha no repositório antes de mexer no board.</p>
 </section>
-<script src="config.js?v=202612231214"></script>
-<script src="gh.js?v=202612231214"></script>
+<script src="config.js?v=202612291028"></script>
+<script src="gh.js?v=202612291028"></script>
 <script>
 (async () => {
   const $ = id => document.getElementById(id);
@@ -281,6 +281,8 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   try { idx = (await GH.readJson('sprints/index.json')).data; }
   catch { idx = null; }
   if (!idx) { $('msg').textContent = 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning.'; return; }
+  const everyone = idx;
+  idx = GH.latestSprints(idx);
   const P = {};
   await Promise.all(idx.map(async x => { P[x.path] = (await GH.readJson(`sprints/${x.path}.proposal.json`)).data; }));
   const D = {}, RV = {};
@@ -470,7 +472,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   const ORDER = ['Done','Test QA','Failed QA','In review','In progress','Todo','Backlog','Sem status'];
   const dm = d => d ? d.slice(8,10)+'/'+d.slice(5,7) : '';
   const itLabel = t => /^Iteration (\d+)$/.test(t||'') ? `${t} / Sprint ${t.split(' ')[1]}` : (t||'');
-  const nameOf = login => idx.find(x => x.login===login)?.dev || login;
+  const nameOf = login => everyone.find(x => x.login===login)?.dev || login;
   function tab(res){
     document.body.classList.toggle('rs', res);
     $('tabConf').setAttribute('aria-selected', String(!res)); $('tabRes').setAttribute('aria-selected', String(res));

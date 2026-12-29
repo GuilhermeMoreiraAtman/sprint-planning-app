@@ -150,6 +150,7 @@
       const now = await GH.readJson('sprints/andamento.json').then((r) => r.data).catch(() => null);
       return renderQa(u, now, eq);
     }
+    idx = GH.visibleSprints(idx);
     const mine = idx.filter((x) => x.login === u.login), rest = u.login === owner ? idx.filter((x) => x.login !== u.login) : [];
     const [now, decs] = await Promise.all([
       GH.readJson('sprints/andamento.json').then((r) => r.data).catch(() => null),

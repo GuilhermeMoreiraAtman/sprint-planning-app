@@ -81,5 +81,13 @@
     return r.json();
   }
 
-  window.GH = { token, login, logout, finishLogin, me, readJson, writeJson, call };
+  const startOf = (x) => x.path.slice(0, 10);
+  const maxStart = (list) => list.reduce((m, x) => (startOf(x) > m ? startOf(x) : m), '');
+  const todayBr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  // A sprint sai da lista no dia em que a seguinte do mesmo board começa; os arquivos continuam no repositório.
+  const visibleSprints = (idx, today = todayBr()) => idx.filter((x) => startOf(x) >= maxStart(idx.filter((y) => y.board === x.board && startOf(y) <= today)));
+  // O painel trabalha com uma sprint por board: a última publicada.
+  const latestSprints = (idx) => idx.filter((x) => startOf(x) === maxStart(idx.filter((y) => y.board === x.board)));
+
+  window.GH = { visibleSprints, latestSprints, token, login, logout, finishLogin, me, readJson, writeJson, call };
 })();
