@@ -698,7 +698,7 @@ ${blocks}
       S.push(`<span class="sk">${esc(short)}</span><h2>O que foi feito</h2><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
         <div class="big"><div class="ok"><b>${done}</b><span>concluídas</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}${fqa?`<div class="bad"><b>${fqa}</b><span>${fqa===1?'reprovada':'reprovadas'} no QA</span></div>`:''}<div><b>${open}</b><span>em andamento</span></div><div><b>${c.total}</b><span>no total</span></div></div>${bar(by)}
         ${d?.headline ? `<p class="hl">${esc(d.headline)}</p>` : ''}${prHtml(c.prStats, d?.points || [], chip)}`);
-      note(`${short} · O que foi feito`, [{ label: 'Abertura', say: d?.headline || `${done} de ${c.total} concluídas${qaTxt(qa, fqa)} e ${open} em andamento.` }, prSay(c.prStats)]);
+      note(`${short} · O que foi feito`, [{ label: 'Abertura', say: d?.say || d?.headline || `${done} de ${c.total} concluídas${qaTxt(qa, fqa)} e ${open} em andamento.` }, prSay(c.prStats)]);
       for (const [login, v] of Object.entries(c.byDev).sort((a,b) => b[1].total-a[1].total)){
         const dd = d?.devs?.[login];
         const pts = dd?.points?.length ? dd.points : autoPoints(c.cards.filter(x => x.devs.includes(login)));
@@ -707,7 +707,7 @@ ${blocks}
           <div class="dvh">${/^[A-Za-z0-9-]+$/.test(login)?`<img src="https://github.com/${login}.png?size=176" alt="">`:''}<div><h2>${esc(nameOf(login))}</h2><p>${esc(cnt)}</p></div></div>
           ${dd?.headline ? `<p class="hl">${esc(dd.headline.charAt(0).toUpperCase() + dd.headline.slice(1))}</p>` : ''}${ptsHtml(pts, chip)}
           ${dd ? '' : '<p class="auto">Agrupado pelo título das issues. Para um texto escrito, peça ao Claude: "escreva os destaques da planning".</p>'}`);
-        note(`${short} · ${nameOf(login)}`, dd?.headline ? [{ label: 'Resumo', say: `${nameOf(login).split(' ')[0]}: ${dd.headline.replace(/\.$/, '')}.` }] : [{ label: 'Abertura', say: `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
+        note(`${short} · ${nameOf(login)}`, dd?.say || dd?.headline ? [{ label: 'Resumo', say: `${nameOf(login).split(' ')[0]}: ${(dd.say || dd.headline).replace(/\.$/, '')}.` }] : [{ label: 'Abertura', say: `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
       }
       if ((EQP?.qaBoards || []).includes(b.key)){
         S.push(qaSlide(b, short));
