@@ -747,6 +747,11 @@ ${blocks}
         }
       }
     }
+    const nextB = boards.filter(b => b.planned?.title);
+    S.push(`<span class="sk">Planning</span><h1>Obrigado</h1><p class="when">Dúvidas e ajustes antes de começar a próxima sprint</p>
+      ${nextB.length ? `<div class="cov">${nextB.map(b => { const p = b.planned, n = p.total ?? (p.cards||[]).length;
+        return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(p.title))} · ${esc(rangeOf(p.start, p.end))}</p><div class="big"><div><b>${n}</b><span>${n===1?'tarefa planejada':'tarefas planejadas'}</span></div></div></section>`; }).join('')}</div>` : ''}`);
+    note('Encerramento', [{ label: 'Fechamento', say: `${nextB.length ? `Para a próxima sprint, ${nextB.map(b => { const p = b.planned, n = p.total ?? (p.cards||[]).length; return `${n} ${n===1?'tarefa':'tarefas'} no ${b.name.replace(/^Planejamento\s+/,'')}`; }).join(' e ')}. ` : ''}Era isso. Alguma dúvida ou ajuste antes de começarmos?` }]);
     NOTES = N;
     return S;
   }
