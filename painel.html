@@ -675,7 +675,7 @@ ${blocks}
   const prSay = ps => {
     if (!ps?.total) return null;
     const top = ps.byArea.filter(([a]) => !PR_AUX.has(a)).slice(0, 3);
-    return { label: 'PRs', say: `Foram ${ps.total} PRs mesclados.${top.length ? ` ${top.length === 1 ? `A área com mais PRs foi ${top[0][0]}, com ${top[0][1]}` : `As áreas com mais PRs foram ${top.map(([a, n]) => `${a}, com ${n}`).join(', ').replace(/, ([^,]*, com \d+)$/, ', e $1')}`}.` : ''}` };
+    return { label: 'PRs', say: `Foram ${ps.total} PRs mergeados.${top.length ? ` ${top.length === 1 ? `A área com mais PRs foi ${top[0][0]}, com ${top[0][1]}` : `As áreas com mais PRs foram ${top.map(([a, n]) => `${a}, com ${n}`).join(', ').replace(/, ([^,]*, com \d+)$/, ', e $1')}`}.` : ''}` };
   };
   const spk = t => /^Iteration (\d+)$/.test(t||'') ? `Sprint ${t.split(' ')[1]}` : (t||'');
   const lista = a => a.length < 2 ? (a[0]||'') : `${a.slice(0, -1).join(', ')} e ${a[a.length-1]}`;
@@ -720,7 +720,7 @@ ${blocks}
       if (FOL?.board === b.key && FOL.days?.length){
         S.push(folgasSlide(short));
         const out = FOL.people.filter(p => p.sprintOff.length), thin = FOL.thin.filter(t => t.end >= FOL.today);
-        note(`${short} · Folgas`, [{ label: 'Sprint que vem', say: out.length ? `Na próxima sprint, ${lista(out.map(p => `${String(p.name).split(' ')[0]} ${p.sprintCapacity===0?'está de folga a sprint inteira':`trabalha ${p.sprintCapacity} dos ${FOL.sprint.workdays.length} dias`}`))}.` : 'Na próxima sprint, ninguém está de folga.' },
+        note(`${short} · Folgas`, [{ label: 'Próxima sprint', say: out.length ? `Na próxima sprint, ${lista(out.map(p => `${String(p.name).split(' ')[0]} ${p.sprintCapacity===0?'está de folga a sprint inteira':`trabalha ${p.sprintCapacity} dos ${FOL.sprint.workdays.length} dias`}`))}.` : 'Na próxima sprint, ninguém está de folga.' },
           thin[0] && { label: 'Atenção', say: `Atenção: ${thin.length===1?'há um período':`há ${thin.length} períodos`} em que só uma pessoa cobre a função. ${thin.length===1?'Ele é':'O próximo é'} ${thin[0].start===thin[0].end?`em ${dm(thin[0].start)}`:`de ${dm(thin[0].start)} a ${dm(thin[0].end)}`}: ${thin[0].text}.` }]);
       }
       const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
