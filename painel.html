@@ -684,7 +684,7 @@ ${blocks}
     const boards = RES.boards;
     const refChip = (cmap, repo) => n => { const c = cmap.get(n); const st = c?.status||''; return `<a class="ref" style="--c:${SC[st]||'var(--rule)'}" href="https://github.com/${esc(repo)}/issues/${esc(n)}" target="_blank" rel="noopener" title="${esc(`${c?.title||''} (${ST_SHORT[st]||''})`)}">#${esc(n)}</a>`; };
     const ptsHtml = (pts, chip) => `<ul class="pts">${pts.map(p => { const r = p.refs||[]; return `<li>${esc(p.text)}${r.slice(0,4).map(chip).join('')}${r.length>4?`<span class="more">+${r.length-4}</span>`:''}</li>`; }).join('')}</ul><p class="rlg"><span style="--c:${SC['Done']}">concluída</span><span style="--c:${SC['Test QA']}">em teste de QA</span><span style="--c:${SC['In review']}">em review</span><span style="--c:${SC['In progress']}">em andamento</span></p>`;
-    S.push(`<span class="sk">Planning</span><h1>O que fizemos e o que vem</h1>
+    S.push(`<span class="sk">Planning</span><h1>O que fizemos e a próxima sprint</h1>
       <div class="cov">${boards.map(b => { const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0;
         return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
           <div class="big"><div class="ok"><b>${done}</b><span>concluídas de ${c.total}</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}${fqa?`<div class="bad"><b>${fqa}</b><span>${fqa===1?'reprovada':'reprovadas'} no QA</span></div>`:''}</div>${bar(by)}</section>`; }).join('')}</div>`);
@@ -705,35 +705,9 @@ ${blocks}
         const cnt = [`${v['Done']||0} ${(v['Done']||0)===1?'concluída':'concluídas'}`, (v['Test QA']||0)&&`${v['Test QA']} em QA`, (v['Failed QA']||0)&&`${v['Failed QA']} ${v['Failed QA']===1?'reprovada':'reprovadas'} no QA`, (v.total-(v['Done']||0)-(v['Test QA']||0)-(v['Failed QA']||0))&&`${v.total-(v['Done']||0)-(v['Test QA']||0)-(v['Failed QA']||0)} em andamento`, c.prStats?.byDev?.[login] && `${c.prStats.byDev[login]} ${c.prStats.byDev[login]===1?'PR':'PRs'}`].filter(Boolean).join(' · ');
         S.push(`<span class="sk">${esc(short)} · ${esc(itLabel(c.title))}</span>
           <div class="dvh">${/^[A-Za-z0-9-]+$/.test(login)?`<img src="https://github.com/${login}.png?size=176" alt="">`:''}<div><h2>${esc(nameOf(login))}</h2><p>${esc(cnt)}</p></div></div>
-          ${dd?.headline ? `<p class="hl">${esc(dd.headline)}</p>` : ''}${ptsHtml(pts, chip)}
+          ${dd?.headline ? `<p class="hl">${esc(dd.headline.charAt(0).toUpperCase() + dd.headline.slice(1))}</p>` : ''}${ptsHtml(pts, chip)}
           ${dd ? '' : '<p class="auto">Agrupado pelo título das issues. Para um texto escrito, peça ao Claude: "escreva os destaques da planning".</p>'}`);
-        note(`${short} · ${nameOf(login)}`, [{ label: 'Abertura', say: dd?.headline ? `${nameOf(login).split(' ')[0]}: ${dd.headline}.` : `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
-      }
-      const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
-      const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
-      if (sts.length){
-        const nx = d?.next && Object.keys(d.next).length ? d.next : null;
-        const p0 = P[pages[0].path], rng = (String(p0?.sprintLabel||'').match(/\d{2}(?:\/\d{2})? a \d{2}\/\d{2}/)||[''])[0];
-        const head = `<span class="sk">${esc(short)}</span><h2>O que vem</h2><p class="when">${esc(p0?.board?.iteration||itLabel(b.planned?.title||''))}${rng?` · ${esc(rng)}`:''}</p>`;
-        if (d?.nextPoints?.length){
-          const pmap = new Map((b.planned?.cards||[]).map(k => [k.n, k]));
-          for (const {x, st} of sts) for (const f of st.final) if (!pmap.has(f.n)) pmap.set(f.n, {n: f.n, title: f.title, devs: [x.login]});
-          const team = sts.map(({x, st}) => { const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length, carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done').length;
-            return `<span>${av(x.login)}<b>${esc(x.dev)}</b> ${fresh} ${fresh===1?'nova':'novas'}${carry?` · ${carry} ${carry===1?'continua':'continuam'}`:''}</span>`; }).join('');
-          const card = p => { const k = p.text.indexOf(':'), name = k > 0 && k < 48 ? p.text.slice(0, k) : p.text;
-            return `<section><h3>${esc(name)}</h3><ul>${p.refs.map(n => { const c = pmap.get(n); return `<li title="${esc(c?.title||'')}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a><span>${esc(d.next?.[n] || c?.title || '')}</span>${(c?.devs||[]).slice(0,2).map(l => av(l)).join('')}</li>`; }).join('')}</ul></section>`; };
-          S.push(`${head}<div class="team">${team}</div><div class="thm">${d.nextPoints.map(card).join('')}</div>`);
-          note(`${short} · O que vem`, sayOf(d.nextPoints));
-        } else {
-        S.push(`${head}
-          <div class="nx">${sts.map(({x, st}) => {
-            const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done');
-            const carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done');
-            const title = n => st.final.find(f => f.n===n)?.title || b.planned?.cards?.find(k => k.n===n)?.title || 'Issue indicada pelo dev';
-            return `<section><h3>${av(x.login)}${esc(x.dev)}</h3><p>${st.kind==='wait'?'ainda não salvou · ':''}${fresh.length} ${fresh.length===1?'nova':'novas'}${carry.length?` · ${carry.length} ${carry.length===1?'continua':'continuam'}`:''}</p>
-              <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
-        note(`${short} · O que vem`, sts.map(({x, st}) => ({ label: x.dev, say: `${x.dev}: ${st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length} tarefas novas.` })));
-        }
+        note(`${short} · ${nameOf(login)}`, dd?.headline ? [{ label: 'Resumo', say: `${nameOf(login).split(' ')[0]}: ${dd.headline.replace(/\.$/, '')}.` }] : [{ label: 'Abertura', say: `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
       }
       if ((EQP?.qaBoards || []).includes(b.key)){
         S.push(qaSlide(b, short));
@@ -745,6 +719,32 @@ ${blocks}
         const out = FOL.people.filter(p => p.sprintOff.length), thin = FOL.thin.filter(t => t.end >= FOL.today);
         note(`${short} · Folgas`, [{ label: 'Sprint que vem', say: out.length ? `Na sprint que vem, ${out.map(p => `${String(p.name).split(' ')[0]} ${p.sprintCapacity===0?'está de folga a sprint inteira':`trabalha ${p.sprintCapacity} de ${FOL.sprint.workdays.length} dias`}`).join('; ')}.` : 'Ninguém de folga na sprint que vem.' },
           thin[0] && { label: 'Atenção', say: `Atenção para ${thin.length} ${thin.length===1?'trecho':'trechos'} com uma pessoa só na função, o primeiro: ${thin[0].text}.` }]);
+      }
+      const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
+      const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
+      if (sts.length){
+        const nx = d?.next && Object.keys(d.next).length ? d.next : null;
+        const p0 = P[pages[0].path], rng = (String(p0?.sprintLabel||'').match(/\d{2}(?:\/\d{2})? a \d{2}\/\d{2}/)||[''])[0];
+        const head = `<span class="sk">${esc(short)}</span><h2>Próxima sprint</h2><p class="when">${esc(p0?.board?.iteration||itLabel(b.planned?.title||''))}${rng?` · ${esc(rng)}`:''}</p>`;
+        if (d?.nextPoints?.length){
+          const pmap = new Map((b.planned?.cards||[]).map(k => [k.n, k]));
+          for (const {x, st} of sts) for (const f of st.final) if (!pmap.has(f.n)) pmap.set(f.n, {n: f.n, title: f.title, devs: [x.login]});
+          const team = sts.map(({x, st}) => { const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length, carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done').length;
+            return `<span>${av(x.login)}<b>${esc(x.dev)}</b> ${fresh} ${fresh===1?'nova':'novas'}${carry?` · ${carry} ${carry===1?'continua':'continuam'}`:''}</span>`; }).join('');
+          const card = p => { const k = p.text.indexOf(':'), name = k > 0 && k < 48 ? p.text.slice(0, k) : p.text;
+            return `<section><h3>${esc(name)}</h3><ul>${p.refs.map(n => { const c = pmap.get(n); return `<li title="${esc(c?.title||'')}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a><span>${esc(d.next?.[n] || c?.title || '')}</span>${(c?.devs||[]).slice(0,2).map(l => av(l)).join('')}</li>`; }).join('')}</ul></section>`; };
+          S.push(`${head}<div class="team">${team}</div><div class="thm">${d.nextPoints.map(card).join('')}</div>`);
+          note(`${short} · Próxima sprint`, sayOf(d.nextPoints));
+        } else {
+        S.push(`${head}
+          <div class="nx">${sts.map(({x, st}) => {
+            const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done');
+            const carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done');
+            const title = n => st.final.find(f => f.n===n)?.title || b.planned?.cards?.find(k => k.n===n)?.title || 'Issue indicada pelo dev';
+            return `<section><h3>${av(x.login)}${esc(x.dev)}</h3><p>${st.kind==='wait'?'ainda não salvou · ':''}${fresh.length} ${fresh.length===1?'nova':'novas'}${carry.length?` · ${carry.length} ${carry.length===1?'continua':'continuam'}`:''}</p>
+              <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
+        note(`${short} · Próxima sprint`, sts.map(({x, st}) => ({ label: x.dev, say: `${x.dev}: ${st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length} tarefas novas.` })));
+        }
       }
     }
     NOTES = N;
