@@ -707,7 +707,7 @@ ${blocks}
           <div class="dvh">${/^[A-Za-z0-9-]+$/.test(login)?`<img src="https://github.com/${login}.png?size=176" alt="">`:''}<div><h2>${esc(nameOf(login))}</h2><p>${esc(cnt)}</p></div></div>
           ${dd?.headline ? `<p class="hl">${esc(dd.headline.charAt(0).toUpperCase() + dd.headline.slice(1))}</p>` : ''}${ptsHtml(pts, chip)}
           ${dd ? '' : '<p class="auto">Agrupado pelo título das issues. Para um texto escrito, peça ao Claude: "escreva os destaques da planning".</p>'}`);
-        note(`${short} · ${nameOf(login)}`, dd?.say || dd?.headline ? [{ label: 'Resumo', say: `${nameOf(login).split(' ')[0]}: ${(dd.say || dd.headline).replace(/\.$/, '')}.` }] : [{ label: 'Abertura', say: `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
+        note(`${short} · ${nameOf(login)}`, dd?.say ? [{ label: 'Resumo', say: dd.say }] : dd?.headline ? [{ label: 'Resumo', say: `${nameOf(login).split(' ')[0]}: ${dd.headline.replace(/\.$/, '')}.` }] : [{ label: 'Abertura', say: `${nameOf(login).split(' ')[0]}: ${cnt}.` }, ...sayOf(pts)]);
       }
       if ((EQP?.qaBoards || []).includes(b.key)){
         S.push(qaSlide(b, short));
