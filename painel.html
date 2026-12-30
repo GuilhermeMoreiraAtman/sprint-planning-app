@@ -675,7 +675,7 @@ ${blocks}
   const prSay = ps => {
     if (!ps?.total) return null;
     const top = ps.byArea.filter(([a]) => !PR_AUX.has(a)).slice(0, 3);
-    return { label: 'PRs', say: `Foram ${ps.total} PRs mergeados.${top.length ? ` ${top.length === 1 ? `A área com mais PRs foi ${top[0][0]}, com ${top[0][1]}` : `As áreas com mais PRs foram ${top.map(([a, n]) => `${a}, com ${n}`).join(', ').replace(/, ([^,]*, com \d+)$/, ', e $1')}`}.` : ''}` };
+    return { label: 'PRs', say: `Foram ${ps.total} PRs (pedidos de alteração de código) mergeados.${top.length ? ` ${top.length === 1 ? `A área com mais PRs foi ${top[0][0].replace(/\bCI\b/, 'CI (integração contínua)')}, com ${top[0][1]}` : `As áreas com mais PRs foram ${top.map(([a, n]) => `${a.replace(/\bCI\b/, 'CI (integração contínua)')}, com ${n}`).join(', ').replace(/, ([^,]*, com \d+)$/, ', e $1')}`}.` : ''}` };
   };
   const spk = t => /^Iteration (\d+)$/.test(t||'') ? `Sprint ${t.split(' ')[1]}` : (t||'');
   const lista = a => a.length < 2 ? (a[0]||'') : `${a.slice(0, -1).join(', ')} e ${a[a.length-1]}`;
@@ -692,7 +692,7 @@ ${blocks}
         return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
           <div class="big"><div class="ok"><b>${done}</b><span>concluídas de ${c.total}</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}${fqa?`<div class="bad"><b>${fqa}</b><span>${fqa===1?'reprovada':'reprovadas'} no QA</span></div>`:''}</div>${bar(by)}</section>`; }).join('')}</div>`);
     note('Capa', boards.map(b => { const c = b.closing, done = c.byStatus['Done']||0, qa = c.byStatus['Test QA']||0, fqa = c.byStatus['Failed QA']||0, short = b.name.replace(/^Planejamento\s+/,'');
-      return { label: short, say: `No ${short}, ${done} dos ${c.total} cards da ${spk(c.title)} ${done===1?'está concluído':'estão concluídos'}${[qa && ` e ${qa} ${qa===1?'está':'estão'} em teste de QA`, fqa && `; ${fqa} ${fqa===1?'foi reprovado':'foram reprovados'} no QA`].filter(Boolean).join('')}.` }; }));
+      return { label: short, say: `No ${short}, ${done} dos ${c.total} cards da ${spk(c.title)} ${done===1?'está concluído':'estão concluídos'}${[qa && ` e ${qa} ${qa===1?'está':'estão'} em teste de QA (equipe de testes)`, fqa && `; ${fqa} ${fqa===1?'foi reprovado':'foram reprovados'} no QA`].filter(Boolean).join('')}.` }; }));
     for (const b of boards){
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const repo = c.cards[0]?.repo || '', cmap = new Map(c.cards.map(x => [x.n, x])), chip = refChip(cmap, repo);
@@ -715,7 +715,7 @@ ${blocks}
       if ((EQP?.qaBoards || []).includes(b.key)){
         S.push(qaSlide(b, short));
         const q = qaStats(c, Date.parse(RES.generatedAt) || Date.now());
-        note(`${short} · Teste de QA`, [{ label: 'Números', say: `Nesta sprint, o QA aprovou ${q.ok.length} ${q.ok.length===1?'card':'cards'} e ${q.bad.length ? `reprovou ${q.bad.length}` : 'não reprovou nenhum'}. ${q.queue.length ? `Agora há ${q.queue.length} na fila${q.avg ? `, e a espera média é de ${durFala(q.avg)}` : ''}.` : 'A fila está vazia.'}` }]);
+        note(`${short} · Teste de QA`, [{ label: 'Números', say: `Nesta sprint, o QA (equipe de testes) aprovou ${q.ok.length} ${q.ok.length===1?'card':'cards'} e ${q.bad.length ? `reprovou ${q.bad.length}` : 'não reprovou nenhum'}. ${q.queue.length ? `Agora há ${q.queue.length} na fila${q.avg ? `, e a espera média é de ${durFala(q.avg)}` : ''}.` : 'A fila está vazia.'}` }]);
       }
       if (FOL?.board === b.key && FOL.days?.length){
         S.push(folgasSlide(short));
