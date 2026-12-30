@@ -675,8 +675,11 @@ ${blocks}
   const prSay = ps => {
     if (!ps?.total) return null;
     const top = ps.byArea.filter(([a]) => !PR_AUX.has(a)).slice(0, 3);
-    return { label: 'PRs', say: `Foram ${ps.total} PRs mesclados${top.length ? `; onde mais mexemos: ${top.map(([a, n]) => `${a} com ${n}`).join(', ').replace(/, ([^,]*)$/, ' e $1')}` : ''}.` };
+    return { label: 'PRs', say: `Foram ${ps.total} PRs mesclados.${top.length ? ` ${top.length === 1 ? `A área com mais PRs foi ${top[0][0]}, com ${top[0][1]}` : `As áreas com mais PRs foram ${top.map(([a, n]) => `${a}, com ${n}`).join(', ').replace(/, ([^,]*, com \d+)$/, ', e $1')}`}.` : ''}` };
   };
+  const spk = t => /^Iteration (\d+)$/.test(t||'') ? `Sprint ${t.split(' ')[1]}` : (t||'');
+  const lista = a => a.length < 2 ? (a[0]||'') : `${a.slice(0, -1).join(', ')} e ${a[a.length-1]}`;
+  const durFala = ms => { const h = Math.round(ms/36e5); if (h < 1) return 'menos de uma hora'; if (h < 24) return `${h} ${h===1?'hora':'horas'}`; const dd = Math.floor(h/24), hh = h%24; return `${dd} ${dd===1?'dia':'dias'}${hh ? ` e ${hh} ${hh===1?'hora':'horas'}` : ''}`; };
   const qaTxt = (qa, fqa) => `${qa ? `, ${qa} em teste de QA` : ''}${fqa ? `, ${fqa} ${fqa===1?'reprovada':'reprovadas'} no QA` : ''}`;
   function buildSlides(){
     const S = [], N = [];
@@ -689,7 +692,7 @@ ${blocks}
         return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
           <div class="big"><div class="ok"><b>${done}</b><span>concluídas de ${c.total}</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}${fqa?`<div class="bad"><b>${fqa}</b><span>${fqa===1?'reprovada':'reprovadas'} no QA</span></div>`:''}</div>${bar(by)}</section>`; }).join('')}</div>`);
     note('Capa', boards.map(b => { const c = b.closing, done = c.byStatus['Done']||0, qa = c.byStatus['Test QA']||0, fqa = c.byStatus['Failed QA']||0, short = b.name.replace(/^Planejamento\s+/,'');
-      return { label: short, say: `${short}: ${done} de ${c.total} concluídas na ${itLabel(c.title)}${qaTxt(qa, fqa)}.` }; }));
+      return { label: short, say: `No ${short}, ${done} dos ${c.total} cards da ${spk(c.title)} ${done===1?'está concluído':'estão concluídos'}${[qa && ` e ${qa} ${qa===1?'está':'estão'} em teste de QA`, fqa && `; ${fqa} ${fqa===1?'foi reprovado':'foram reprovados'} no QA`].filter(Boolean).join('')}.` }; }));
     for (const b of boards){
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const repo = c.cards[0]?.repo || '', cmap = new Map(c.cards.map(x => [x.n, x])), chip = refChip(cmap, repo);
@@ -698,7 +701,7 @@ ${blocks}
       S.push(`<span class="sk">${esc(short)}</span><h2>O que foi feito</h2><p class="when">${esc(itLabel(c.title))} · ${esc(rangeOf(c.start, c.end))}</p>
         <div class="big"><div class="ok"><b>${done}</b><span>concluídas</span></div>${qa?`<div class="warn"><b>${qa}</b><span>em teste de QA</span></div>`:''}${fqa?`<div class="bad"><b>${fqa}</b><span>${fqa===1?'reprovada':'reprovadas'} no QA</span></div>`:''}<div><b>${open}</b><span>em andamento</span></div><div><b>${c.total}</b><span>no total</span></div></div>${bar(by)}
         ${d?.headline ? `<p class="hl">${esc(d.headline)}</p>` : ''}${prHtml(c.prStats, d?.points || [], chip)}`);
-      note(`${short} · O que foi feito`, [{ label: 'Abertura', say: d?.say || d?.headline || `${done} de ${c.total} concluídas${qaTxt(qa, fqa)} e ${open} em andamento.` }, prSay(c.prStats)]);
+      note(`${short} · O que foi feito`, [{ label: 'Abertura', say: d?.say || d?.headline || `Dos ${c.total} cards, ${done} estão concluídos${qa ? `, ${qa} em teste de QA` : ''} e ${open} seguem em andamento.` }, prSay(c.prStats), d?.pending && { label: 'Pendências', say: d.pending }]);
       for (const [login, v] of Object.entries(c.byDev).sort((a,b) => b[1].total-a[1].total)){
         const dd = d?.devs?.[login];
         const pts = dd?.points?.length ? dd.points : autoPoints(c.cards.filter(x => x.devs.includes(login)));
@@ -712,13 +715,13 @@ ${blocks}
       if ((EQP?.qaBoards || []).includes(b.key)){
         S.push(qaSlide(b, short));
         const q = qaStats(c, Date.parse(RES.generatedAt) || Date.now());
-        note(`${short} · Teste de QA`, [{ label: 'Números', say: `No QA, ${q.ok.length} ${q.ok.length===1?'aprovada':'aprovadas'} e ${q.bad.length} ${q.bad.length===1?'reprovação':'reprovações'} na sprint; ${q.queue.length} na fila agora${q.avg ? `, com tempo médio de ${durTxt(q.avg)} na fila` : ''}.` }]);
+        note(`${short} · Teste de QA`, [{ label: 'Números', say: `Nesta sprint, o QA aprovou ${q.ok.length} ${q.ok.length===1?'card':'cards'} e ${q.bad.length ? `reprovou ${q.bad.length}` : 'não reprovou nenhum'}. ${q.queue.length ? `Agora há ${q.queue.length} na fila${q.avg ? `, e a espera média é de ${durFala(q.avg)}` : ''}.` : 'A fila está vazia.'}` }]);
       }
       if (FOL?.board === b.key && FOL.days?.length){
         S.push(folgasSlide(short));
         const out = FOL.people.filter(p => p.sprintOff.length), thin = FOL.thin.filter(t => t.end >= FOL.today);
-        note(`${short} · Folgas`, [{ label: 'Sprint que vem', say: out.length ? `Na sprint que vem, ${out.map(p => `${String(p.name).split(' ')[0]} ${p.sprintCapacity===0?'está de folga a sprint inteira':`trabalha ${p.sprintCapacity} de ${FOL.sprint.workdays.length} dias`}`).join('; ')}.` : 'Ninguém de folga na sprint que vem.' },
-          thin[0] && { label: 'Atenção', say: `Atenção para ${thin.length} ${thin.length===1?'trecho':'trechos'} com uma pessoa só na função, o primeiro: ${thin[0].text}.` }]);
+        note(`${short} · Folgas`, [{ label: 'Sprint que vem', say: out.length ? `Na próxima sprint, ${lista(out.map(p => `${String(p.name).split(' ')[0]} ${p.sprintCapacity===0?'está de folga a sprint inteira':`trabalha ${p.sprintCapacity} dos ${FOL.sprint.workdays.length} dias`}`))}.` : 'Na próxima sprint, ninguém está de folga.' },
+          thin[0] && { label: 'Atenção', say: `Atenção: ${thin.length===1?'há um período':`há ${thin.length} períodos`} em que só uma pessoa cobre a função. ${thin.length===1?'Ele é':'O próximo é'} ${thin[0].start===thin[0].end?`em ${dm(thin[0].start)}`:`de ${dm(thin[0].start)} a ${dm(thin[0].end)}`}: ${thin[0].text}.` }]);
       }
       const pages = idx.filter(x => P[x.path]?.board?.project===b.project);
       const sts = pages.map(x => ({x, st: stateOf(x)})).filter(o => o.st);
@@ -734,7 +737,8 @@ ${blocks}
           const card = p => { const k = p.text.indexOf(':'), name = k > 0 && k < 48 ? p.text.slice(0, k) : p.text;
             return `<section><h3>${esc(name)}</h3><ul>${p.refs.map(n => { const c = pmap.get(n); return `<li title="${esc(c?.title||'')}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(n)}" target="_blank" rel="noopener">#${esc(n)}</a><span>${esc(d.next?.[n] || c?.title || '')}</span>${(c?.devs||[]).slice(0,2).map(l => av(l)).join('')}</li>`; }).join('')}</ul></section>`; };
           S.push(`${head}<div class="team">${team}</div><div class="thm">${d.nextPoints.map(card).join('')}</div>`);
-          note(`${short} · Próxima sprint`, sayOf(d.nextPoints));
+          const nTot = b.planned?.total ?? (b.planned?.cards||[]).length;
+          note(`${short} · Próxima sprint`, [nTot && { label: 'Abertura', say: `Na ${spk(b.planned?.title)}, são ${nTot} ${nTot===1?'tarefa planejada':'tarefas planejadas'}. Os principais problemas a resolver são estes.` }, ...sayOf(d.nextPoints)]);
         } else {
         S.push(`${head}
           <div class="nx">${sts.map(({x, st}) => {
@@ -743,7 +747,7 @@ ${blocks}
             const title = n => st.final.find(f => f.n===n)?.title || b.planned?.cards?.find(k => k.n===n)?.title || 'Issue indicada pelo dev';
             return `<section><h3>${av(x.login)}${esc(x.dev)}</h3><p>${st.kind==='wait'?'ainda não salvou · ':''}${fresh.length} ${fresh.length===1?'nova':'novas'}${carry.length?` · ${carry.length} ${carry.length===1?'continua':'continuam'}`:''}</p>
               <ul${nx?' class="nxs"':''}>${(nx ? fresh : fresh.slice(0,6)).map(f => `<li title="${esc(title(f.n))}"><a href="https://github.com/${esc(p0.board.repo)}/issues/${esc(f.n)}" target="_blank" rel="noopener">#${esc(f.n)}</a>${esc(nx?.[f.n] || title(f.n))}</li>`).join('')}${!nx && fresh.length>6?`<li>e mais ${fresh.length-6}</li>`:''}</ul></section>`; }).join('')}</div>`);
-        note(`${short} · Próxima sprint`, sts.map(({x, st}) => ({ label: x.dev, say: `${x.dev}: ${st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length} tarefas novas.` })));
+        note(`${short} · Próxima sprint`, sts.map(({x, st}) => ({ label: x.dev, say: (k => `${x.dev} tem ${k} ${k===1?'tarefa nova':'tarefas novas'}.`)(st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length) })));
         }
       }
     }
@@ -751,7 +755,7 @@ ${blocks}
     S.push(`<span class="sk">Planning</span><h1>Obrigado</h1><p class="when">Dúvidas e ajustes antes de começar a próxima sprint</p>
       ${nextB.length ? `<div class="cov">${nextB.map(b => { const p = b.planned, n = p.total ?? (p.cards||[]).length;
         return `<section><h3>${esc(b.name.replace(/^Planejamento\s+/,''))}</h3><p class="when">${esc(itLabel(p.title))} · ${esc(rangeOf(p.start, p.end))}</p><div class="big"><div><b>${n}</b><span>${n===1?'tarefa planejada':'tarefas planejadas'}</span></div></div></section>`; }).join('')}</div>` : ''}`);
-    note('Encerramento', [{ label: 'Fechamento', say: `${nextB.length ? `Para a próxima sprint, ${nextB.map(b => { const p = b.planned, n = p.total ?? (p.cards||[]).length; return `${n} ${n===1?'tarefa':'tarefas'} no ${b.name.replace(/^Planejamento\s+/,'')}`; }).join(' e ')}. ` : ''}Era isso. Alguma dúvida ou ajuste antes de começarmos?` }]);
+    note('Encerramento', [{ label: 'Fechamento', say: `${nextB.length ? `Para a próxima sprint, são ${lista(nextB.map(b => { const p = b.planned, n = p.total ?? (p.cards||[]).length; return `${n} ${n===1?'tarefa':'tarefas'} no ${b.name.replace(/^Planejamento\s+/,'')}`; }))}. ` : ''}É isso. Alguma dúvida ou ajuste antes de começarmos?` }]);
     NOTES = N;
     return S;
   }
