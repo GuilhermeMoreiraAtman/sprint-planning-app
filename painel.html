@@ -218,6 +218,14 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
 .nt td small{display:block;color:var(--mute);margin-top:2px}
 .ntw{overflow-x:auto}
 .empty{color:var(--mute);margin:0}
+.sprs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.sprs button{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:44px;padding:6px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;text-align:left;line-height:1.25}
+.sprs button b{font-weight:600;font-size:15px}
+.sprs button small{font-size:12.5px;color:var(--mute)}
+.sprs button:hover{border-color:var(--ink)}
+.sprs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.sprs button[aria-pressed=true] small{color:inherit;opacity:.8}
+.sprs button:disabled{cursor:progress}
 </style>
 
 </head>
@@ -225,6 +233,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
 <header><div class="wrap">
   <div class="top"><span class="tab" id="tab">Sprints</span><span class="acts"><a class="back" href="./"><span aria-hidden="true">←</span> Voltar às sprints</a><span class="who" id="who"></span><button class="back" id="logout" type="button" hidden>Sair</button></span></div>
   <h1>Painel das sprints</h1>
+  <div class="sprs" id="sprs" role="group" aria-label="Sprint" hidden></div>
   <p class="sub conf-only">Versão salva por cada dev, lida do repositório das sprints. Atualiza sozinho a cada 30 segundos. Quando estiver tudo certo, copie o comando no fim da página e cole no Claude Code para preencher os boards.</p>
   <div class="kpis conf-only" aria-live="polite">
     <div class="kpi ok"><b id="kConf">0</b><span id="kConfL">salvas</span></div>
@@ -282,9 +291,18 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   catch { idx = null; }
   if (!idx) { $('msg').textContent = 'Não consegui ler o repositório das sprints. Confira se o app Atman Sprint planning está instalado no repositório sprint-planning.'; return; }
   const everyone = idx;
-  idx = GH.latestSprints(idx);
+  const startOf = x => x.path.slice(0, 10);
+  const DATES = [...new Set(everyone.map(startOf))].sort();
+  const todayBr = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const CUR = DATES.filter(d => d <= todayBr).pop() || null;
+  const kindOf = d => d === CUR ? 'atual' : (!CUR || d > CUR) ? 'próxima' : 'encerrada';
+  const rangeTxt = d => (String(everyone.find(x => startOf(x) === d)?.title || '').match(/\d{2}(?:\/\d{2})? a \d{2}\/\d{2}/) || [d.slice(8,10) + '/' + d.slice(5,7)])[0];
+  const wanted = new URLSearchParams(location.search).get('sprint');
+  let SEL = DATES.includes(wanted) ? wanted : DATES[DATES.length - 1];
+  idx = everyone.filter(x => startOf(x) === SEL);
   const P = {};
-  await Promise.all(idx.map(async x => { P[x.path] = (await GH.readJson(`sprints/${x.path}.proposal.json`)).data; }));
+  const loadPages = () => Promise.all(idx.filter(x => !(x.path in P)).map(async x => { P[x.path] = (await GH.readJson(`sprints/${x.path}.proposal.json`)).data; }));
+  await loadPages();
   const D = {}, RV = {};
   const OK_V = ['PRONTA','PRONTA_COM_APENDICE'];
   const VLBL = {PRONTA:'pronta', PRONTA_COM_APENDICE:'pronta, com apêndice', BLOQUEADA:'bloqueada', JA_RESOLVIDA:'já resolvida', PRECISA_DECISAO:'precisa de decisão'};
@@ -476,7 +494,7 @@ button.back{cursor:pointer;font:inherit;font-weight:600}
   function tab(res){
     document.body.classList.toggle('rs', res);
     $('tabConf').setAttribute('aria-selected', String(!res)); $('tabRes').setAttribute('aria-selected', String(res));
-    history.replaceState(null, '', res ? '#resumo' : location.pathname);
+    history.replaceState(null, '', location.pathname + location.search + (res ? '#resumo' : ''));
     if (res) renderResumo();
   }
   $('tabConf').onclick = () => tab(false); $('tabRes').onclick = () => tab(true);
@@ -698,6 +716,7 @@ ${blocks}
         const head = `<span class="sk">${esc(short)}</span><h2>O que vem</h2><p class="when">${esc(p0?.board?.iteration||itLabel(b.planned?.title||''))}${rng?` · ${esc(rng)}`:''}</p>`;
         if (d?.nextPoints?.length){
           const pmap = new Map((b.planned?.cards||[]).map(k => [k.n, k]));
+          for (const {x, st} of sts) for (const f of st.final) if (!pmap.has(f.n)) pmap.set(f.n, {n: f.n, title: f.title, devs: [x.login]});
           const team = sts.map(({x, st}) => { const fresh = st.final.filter(f => cmap.get(f.n)?.status !== 'Done').length, carry = (st.carry||[]).filter(k => (cmap.get(k.n)?.status||'') !== 'Done').length;
             return `<span>${av(x.login)}<b>${esc(x.dev)}</b> ${fresh} ${fresh===1?'nova':'novas'}${carry?` · ${carry} ${carry===1?'continua':'continuam'}`:''}</span>`; }).join('');
           const card = p => { const k = p.text.indexOf(':'), name = k > 0 && k < 48 ? p.text.slice(0, k) : p.text;
@@ -730,8 +749,8 @@ ${blocks}
     NOTES = N;
     return S;
   }
-  const SHARE_KEY = 'sprint-share';
-  const shareNow = () => { try { const v = JSON.parse(localStorage.getItem(SHARE_KEY)||'null'); return v && v.expiresAt > Date.now() ? v : null; } catch { return null; } };
+  const shareKey = () => `sprint-share:${SEL}`;
+  const shareNow = () => { try { const v = JSON.parse(localStorage.getItem(shareKey())||'null'); return v && v.expiresAt > Date.now() ? v : null; } catch { return null; } };
   const untilTxt = ms => new Date(ms).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',', ' às');
   function shareHtml(){
     const S = buildSlides(), until = untilTxt(Date.now() + 72*3600e3);
@@ -754,7 +773,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
       const r = await fetch(C.authUrl + '/share', { method:'POST', headers:{'Content-Type':'application/json', Authorization:`Bearer ${GH.token()}`}, body: JSON.stringify({html: shareHtml()}) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw new Error(j.error || r.status);
-      localStorage.setItem(SHARE_KEY, JSON.stringify({id:j.id, url:j.url, expiresAt:j.expiresAt}));
+      localStorage.setItem(shareKey(), JSON.stringify({id:j.id, url:j.url, expiresAt:j.expiresAt}));
       renderShareMenu();
       try { await navigator.clipboard.writeText(j.url); $('msg').textContent = 'Link público criado e copiado.'; } catch { $('msg').textContent = 'Link público criado.'; }
     } catch (e) {
@@ -768,7 +787,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     try {
       const r = await fetch(`${C.authUrl}/s/${encodeURIComponent(sh.id)}`, { method:'DELETE', headers:{Authorization:`Bearer ${GH.token()}`} });
       if (!r.ok) throw new Error(r.status);
-      localStorage.removeItem(SHARE_KEY); renderShareMenu(); $('msg').textContent = 'Link revogado: ele não abre mais.';
+      localStorage.removeItem(shareKey()); renderShareMenu(); $('msg').textContent = 'Link revogado: ele não abre mais.';
     } catch (e) { $('msg').textContent = `Não consegui revogar (${e.message}).`; btn.disabled = false; btn.textContent = 'Revogar'; }
   }
   function renderShareMenu(){
@@ -783,7 +802,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
   document.addEventListener('keydown', e => { if (e.key==='Escape' && !$('shareMenu').hidden){ closeShare(); $('shareBtn').focus(); } });
 
   function startShow(){
-    if (!RES) return;
+    if (!RES){ $('msg').textContent = `Sem foto dos boards da planning de ${rangeTxt(SEL)}: não há o que apresentar ainda.`; return; }
     const S = buildSlides();
     let i = 0;
     const el = document.createElement('div');
@@ -838,7 +857,7 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
   }
   document.addEventListener('click', e => { if (!$('shareMenu').hidden && !e.target.closest('.shm')) closeShare(); if (e.target.closest('[data-show]')) return startShow(); const sb = e.target.closest('[data-share]'); if (sb) return void createShare(sb); const rb = e.target.closest('[data-revoke]'); if (rb) return void revokeShare(rb); if (e.target.closest('[data-copy]')) { const sh = shareNow(); if (sh) navigator.clipboard.writeText(sh.url).then(() => { $('msg').textContent = 'Link copiado.'; }, () => {}); return; } const b = e.target.closest('[data-pdf]'); if (b){ closeShare(); openPdf(b.dataset.pdf); } });
   function renderResumo(){
-    if (!RES){ $('resumo').innerHTML = '<p class="empty">Ainda não há foto dos boards. Peça ao Claude: "rode o tools/resumo.py do sprint-planning".</p>'; return; }
+    if (!RES){ $('resumo').innerHTML = `<p class="empty">Ainda não há foto dos boards da planning de ${esc(rangeTxt(SEL))}. Peça ao Claude: "rode o tools/resumo.py ${esc(eveOf(SEL))} do sprint-planning".</p>`; return; }
     $('resumo').innerHTML = RES.boards.map(b => {
       const c = b.closing, by = c.byStatus, done = by['Done']||0, qa = by['Test QA']||0, fqa = by['Failed QA']||0, open = c.total-done-qa-fqa;
       const pct = c.total ? Math.round(done/c.total*100) : 0;
@@ -866,17 +885,44 @@ go(0);$('slide').focus();})();<\/script></body></html>`;
     }).join('') + `<p class="rsfoot">Foto dos boards de ${fmt(Date.parse(RES.generatedAt))}. Para atualizar antes da reunião, peça ao Claude: "rode o tools/resumo.py do sprint-planning". O planejado vem das páginas dos devs e atualiza sozinho. ${DST ? `Destaques dos slides escritos pelo Claude em ${esc(fmt(DST.generatedAt))}.` : 'Sem destaques escritos: os slides agrupam pelo título das issues.'}</p>`;
   }
 
+  const eveOf = d => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+  function renderSprints(){
+    const el = $('sprs');
+    el.hidden = DATES.length < 2;
+    el.innerHTML = DATES.slice().reverse().map(d => `<button type="button" data-sprint="${esc(d)}" aria-pressed="${d===SEL}"><b>${esc(rangeTxt(d))}</b><small>${esc(kindOf(d))}</small></button>`).join('');
+  }
+  $('sprs').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sprint]');
+    if (!b || b.dataset.sprint === SEL) return;
+    SEL = b.dataset.sprint;
+    idx = everyone.filter(x => startOf(x) === SEL);
+    RES = DST = FOL = null;
+    const q = new URLSearchParams(location.search); q.set('sprint', SEL);
+    history.replaceState(null, '', `${location.pathname}?${q}${location.hash}`);
+    closeShare();
+    for (const x of $('sprs').querySelectorAll('button')) { x.disabled = true; x.setAttribute('aria-pressed', String(x.dataset.sprint === SEL)); }
+    try { await loadPages(); await refresh(); } finally { renderSprints(); }
+  });
+
   async function refresh(){
     $('msg').innerHTML = SPIN + 'Atualizando...';
     await Promise.all(idx.map(async x => {
       try { D[x.path] = (await GH.readJson(`sprints/${x.path}.decision.json`)).data; } catch {}
       try { RV[x.path] = (await GH.readJson(`sprints/${x.path}.review.json`)).data?.reviews || {}; } catch {}
     }));
-    try { RES = (await GH.readJson('sprints/resumo.json')).data; } catch {}
-    try { DST = (await GH.readJson('sprints/destaques.json')).data; } catch {}
-    try { FOL = (await GH.readJson('sprints/folgas.json')).data; } catch {}
+    const sel = SEL;
+    const [res, dst, fol] = await Promise.all(['resumo', 'destaques', 'folgas'].map(async f => {
+      const own = await GH.readJson(`sprints/${sel}/${f}.json`).then(r => r.data, () => null);
+      return own ? {own} : {global: await GH.readJson(`sprints/${f}.json`).then(r => r.data, () => null)};
+    }));
     try { EQP = (await GH.readJson('sprints/equipe.json')).data; } catch {}
+    if (sel !== SEL) return;
+    RES = res.own || (res.global?.boards?.some(b => b.planned?.start === sel) ? res.global : null);
+    const plannedIds = new Set((RES?.boards||[]).map(b => b.planned?.id).filter(Boolean)), closingIds = new Set((RES?.boards||[]).map(b => b.closing?.id));
+    DST = dst.own || (Object.values(dst.global?.boards||{}).some(b => closingIds.has(b.closingId)) ? dst.global : null);
+    FOL = fol.own || (plannedIds.has(fol.global?.sprint?.id) ? fol.global : null);
     render();
+    renderSprints();
     if (document.body.classList.contains('rs')) renderResumo();
     $('msg').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}.`;
   }
